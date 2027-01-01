@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Colony Room Manager — Mohmela - Sirpur Dam Colony</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
+    :root {
+      --brand: #1e3a5f;
+      --brand-accent: #2563eb;
+      --sidebar-bg: #0f1f36;
+      --sidebar-hover: #1a3152;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+    }
+    .hero-banner {
+      background: linear-gradient(135deg, #0f1f36 0%, #1e3a5f 55%, #1d4ed8 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-banner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 85% 20%, rgba(255,255,255,0.14) 0%, transparent 45%),
+                        radial-gradient(circle at 15% 90%, rgba(56,189,248,0.18) 0%, transparent 40%);
+      pointer-events: none;
+    }
+    .side-nav-item {
+      color: #cbd5e1;
+      transition: all 0.15s ease;
+    }
+    .side-nav-item:hover {
+      background: var(--sidebar-hover);
+      color: #ffffff;
+    }
+    .side-nav-item.active {
+      background: linear-gradient(90deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+    .tab-btn.active {
+      border-bottom: 2px solid #2563eb;
+      color: #1e3a5f;
+      font-weight: 700;
+    }
+    .kpi-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -10px rgba(15, 31, 54, 0.12);
+    }
+    .touch-target { min-height: 44px; min-width: 44px; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 1023px) {
+      .desktop-sidebar { display: none; }
+      .mobile-nav { display: flex; }
+    }
+    @media (min-width: 1024px) {
+      .desktop-sidebar { display: flex; }
+      .mobile-nav { display: none; }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      main { padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-700" aria-label="Menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-extrabold shrink-0 shadow-sm" style="background:linear-gradient(135deg,#0f1f36,#2563eb)">
+        <i data-lucide="building-2" class="w-5 h-5"></i>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate tracking-tight" data-i18n="appTitle">Colony Room Manager</h1>
+        <p class="text-[11px] text-slate-500 truncate" data-i18n="siteSubtitle">Mohmela - Sirpur Dam Colony • 20 Rooms</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="notifBellBtn" class="relative p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition" title="Notifications">
+        <i data-lucide="bell" class="w-4 h-4"></i>
+        <span id="notifDot" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+      </button>
+
+      <button id="quickAddWorkerBtn" class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg text-white shadow-sm hover:opacity-95 transition" style="background:linear-gradient(90deg,#1e3a5f,#2563eb)">
+        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+        <span data-i18n="navAddWorker">Add Staff</span>
+      </button>
+
+      <!-- Sync Indicator -->
+      <button id="syncBadge" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="syncText">Synced</span>
+      </button>
+
+      <!-- Language Toggle -->
+      <button id="langToggle" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition">
+        हिन्दी
+      </button>
+
+      <!-- Role Switcher -->
+      <select id="roleSelect" class="text-xs font-medium px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="super_admin">Super Admin</option>
+        <option value="colony_manager">Colony Manager</option>
+        <option value="floor_sup_lower">Floor Sup (Lower)</option>
+        <option value="floor_sup_upper">Floor Sup (Upper)</option>
+        <option value="inspector">Room Inspector</option>
+        <option value="auditor">Auditor (Read-Only)</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div id="mobileDrawerBackdrop" class="no-print hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs"></div>
+  <aside id="mobileDrawer" class="no-print hidden fixed inset-y-0 left-0 z-50 w-64 flex-col p-3 shadow-2xl overflow-y-auto" style="background:var(--sidebar-bg)">
+    <div class="flex items-center justify-between px-2 pb-3 mb-2 border-b border-slate-700/60">
+      <span class="font-bold text-white text-sm tracking-wide">Menu</span>
+      <button id="closeDrawerBtn" class="p-1.5 rounded text-slate-300 hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <nav id="mobileNavLinks" class="flex flex-col gap-1"></nav>
+  </aside>
+
+  <!-- Main Shell -->
+  <div class="flex flex-1 min-h-0">
+    <!-- Sleek Dark Slate Sidebar -->
+    <aside class="desktop-sidebar no-print w-60 shrink-0 flex-col p-3 gap-1 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto" style="background:var(--sidebar-bg)">
+      <nav id="desktopNavLinks" class="flex flex-col gap-0.5"></nav>
+      <div class="mt-auto pt-4 border-t border-slate-700/70 px-2 space-y-2">
+        <div class="rounded-lg bg-slate-800/70 p-2.5 border border-slate-700/50">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-full bg-blue-600/30 text-blue-300 flex items-center justify-center text-xs font-bold">
+              <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="font-semibold text-white text-xs truncate" id="activeRoleBadge">Super Admin</div>
+              <div class="text-[10px] text-slate-400 truncate" id="rolePermHint">Full access &amp; import</div>
+            </div>
+          </div>
+        </div>
+        <button id="demoSeedBtn" class="w-full text-xs font-semibold px-2.5 py-2 rounded-lg border border-dashed border-slate-500 text-slate-200 hover:bg-slate-800 hover:border-blue-400 transition">
+          + Load Sample Demo Data
+        </button>
+      </div>
+    </aside>
+
+    <!-- Content Area -->
+    <main id="mainContent" class="flex-1 p-4 sm:p-6 pb-24 lg:pb-10 max-w-7xl w-full mx-auto overflow-x-hidden"></main>
+  </div>
+
+  <!-- Mobile Bottom Quick Nav -->
+  <nav class="mobile-nav no-print fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 justify-around py-1.5 px-1 shadow-lg">
+    <button data-view="dashboard" class="mob-tab flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg text-slate-600">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Home</span>
+    </button>
+    <button data-view="floor_map" class="mob-tab flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg text-slate-600">
+      <i data-lucide="map" class="w-4 h-4"></i><span>Map</span>
+    </button>
+    <button data-view="add_worker" class="mob-tab flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg text-slate-600">
+      <i data-lucide="user-plus" class="w-4 h-4"></i><span>Add Staff</span>
+    </button>
+    <button data-view="rooms" class="mob-tab flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg text-slate-600">
+      <i data-lucide="door-open" class="w-4 h-4"></i><span>Rooms</span>
+    </button>
+    <button data-view="issues" class="mob-tab flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-lg text-slate-600">
+      <i data-lucide="alert-triangle" class="w-4 h-4"></i><span>Issues</span>
+    </button>
+  </nav>
+
+  <!-- Modal Container -->
+  <div id="modalRoot" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+    <div id="modalBox" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto fade-in"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastRoot" class="fixed bottom-16 lg:bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Hidden file input for JSON import -->
+  <input id="importFileInput" type="file" accept=".json" class="hidden" />
+
+  <script>
+  (function () {
+    'use strict';
+
+    const STANDARD_ITEMS = [
+      { id: 1, name: 'Table', local: 'मेज़', unit: 'pcs', defaultQty: 1 },
+      { id: 2, name: 'Chair', local: 'कुर्सी', unit: 'pcs', defaultQty: 4 },
+      { id: 3, name: 'Almira / Rack', local: 'अलमारी / रैक', unit: 'pcs', defaultQty: 2 },
+      { id: 4, name: 'Dustbin', local: 'कूड़ेदान', unit: 'pcs', defaultQty: 1 },
+      { id: 5, name: 'Shoe Rack', local: 'शू रैक', unit: 'pcs', defaultQty: 1 },
+      { id: 6, name: 'Water Can', local: 'पानी का केन', unit: 'pcs', defaultQty: 1 },
+      { id: 7, name: 'Water Bottles', local: 'पानी की बोतल', unit: 'pcs', defaultQty: 4 },
+      { id: 8, name: 'Glass', local: 'गिलास', unit: 'pcs', defaultQty: 4 },
+      { id: 9, name: 'Mirror', local: 'शीशा', unit: 'pcs', defaultQty: 1 },
+      { id: 10, name: 'Buckets Big', local: 'बड़ी बाल्टी', unit: 'pcs', defaultQty: 2 },
+      { id: 11, name: 'Buckets Small', local: 'छोटी बाल्टी', unit: 'pcs', defaultQty: 1 },
+      { id: 12, name: 'Mugs', local: 'मग', unit: 'pcs', defaultQty: 2 },
+      { id: 13, name: 'Door Mats', local: 'पायदान', unit: 'pcs', defaultQty: 3 },
+      { id: 14, name: 'Soap Case', local: 'साबुनदानी', unit: 'pcs', defaultQty: 4 },
+      { id: 15, name: 'Horpic', local: 'टॉयलेट क्लीनर (Horpic)', unit: 'btl', defaultQty: 1 },
+      { id: 16, name: 'Wiper', local: 'वाइपर', unit: 'pcs', defaultQty: 1 },
+      { id: 17, name: 'Soft Broom', local: 'फूल झाड़ू', unit: 'pcs', defaultQty: 1 },
+      { id: 18, name: 'Pocha', local: 'पोछा (Mop)', unit: 'pcs', defaultQty: 1 },
+      { id: 19, name: 'Penol', local: 'फिनाइल (Penol)', unit: 'btl', defaultQty: 1 },
+      { id: 20, name: 'Cot', local: 'खाट / पलंग', unit: 'pcs', defaultQty: 1 },
+      { id: 21, name: 'Mattress', local: 'गद्दा', unit: 'pcs', defaultQty: 1 },
+      { id: 22, name: 'Pillow', local: 'तकिया', unit: 'pcs', defaultQty: 1 },
+      { id: 23, name: 'Bed Sheets', local: 'चादर', unit: 'pcs', defaultQty: 1 }
+    ];
+
+    const ROOM_STATUSES = ['Vacant', 'Allotted', 'Checked (Ready)', 'Occupied', 'Under Shifting'];
+    const CONDITIONS = ['OK', 'Damaged', 'Missing', 'Replaced'];
+
+    const ROLE_META = {
+      super_admin: { label: 'Super Admin', floorScope: null, hint: 'Full access & import' },
+      colony_manager: { label: 'Colony Manager', floorScope: null, hint: 'Allot, check, approve, issues' },
+      floor_sup_lower: { label: 'Floor Supervisor', floorScope: 'Lower', hint: 'Lower floor only' },
+      floor_sup_upper: { label: 'Floor Supervisor', floorScope: 'Upper', hint: 'Upper floor only' },
+      inspector: { label: 'Room Inspector', floorScope: null, hint: 'Checklist & condition only' },
+      auditor: { label: 'Auditor', floorScope: null, hint: 'Read-only, export & audit log' }
+    };
+
+    const I18N = {
+      en: {
+        appTitle: 'Colony Room Manager',
+        siteSubtitle: 'Mohmela - Sirpur Dam Colony • 20 Rooms',
+        grpOverview: 'Overview',
+        grpOperations: 'Operations',
+        grpAdmin: 'Reports & Admin',
+        navDashboard: 'Dashboard',
+        navFloorMap: 'Floor Map',
+        navAnalytics: 'Analytics',
+        navAddWorker: 'Add Staff',
+        navWorkers: 'Staff Directory',
+        navRooms: 'Rooms',
+        navRollup: 'Item Roll-up',
+        navIssues: 'Issues',
+        navHandovers: 'Handover Center',
+        navNotifications: 'Notifications',
+        navReports: 'Reports & Sync',
+        navAudit: 'Audit Log',
+        navSettings: 'Master Data',
+        totalRooms: 'Total Rooms',
+        occupancy: 'Occupancy',
+        workersAllotted: 'Staff Allotted',
+        totalItems: 'Total Items',
+        openIssues: 'Open Issues',
+        pendingChecks: 'Pending Checks',
+        allFloors: 'All Floors',
+        lowerFloor: 'Lower Floor',
+        upperFloor: 'Upper Floor',
+        searchRooms: 'Search room or staff...',
+        backToRooms: 'Back to Rooms',
+        tabWorkers: 'Staff',
+        tabInventory: 'Inventory',
+        tabHandover: 'Shifting & Handover',
+        tabHistory: 'History',
+        allotWorker: 'Allot Staff',
+        expected: 'Expected',
+        actual: 'Actual',
+        variance: 'Variance',
+        checked: 'Checked',
+        damaged: 'Damaged',
+        missing: 'Missing',
+        replaced: 'Replaced',
+        remarks: 'Remarks',
+        noIssues: 'No issues match your filter.',
+        exportSummary: 'Export Summary CSV',
+        exportInventory: 'Export Full Inventory CSV',
+        exportBackup: 'Download JSON Backup',
+        importBackup: 'Restore JSON Backup',
+        printReport: 'Print / Save PDF',
+        resetBaseline: 'Reset to PRD Baseline',
+        statusDistribution: 'Rooms by Status',
+        floorComparison: 'Total Items by Floor'
+      },
+      hi: {
+        appTitle: 'कॉलोनी रूम मैनेजर',
+        siteSubtitle: 'मोहमेला - सिरपुर डैम कॉलोनी • 20 कमरे',
+        grpOverview: 'अवलोकन',
+        grpOperations: 'संचालन',
+        grpAdmin: 'रिपोर्ट और एडमिन',
+        navDashboard: 'डैशबोर्ड',
+        navFloorMap: 'फ्लोर मैप',
+        navAnalytics: 'एनालिटिक्स',
+        navAddWorker: 'स्टाफ जोड़ें',
+        navWorkers: 'स्टाफ सूची',
+        navRooms: 'कमरे',
+        navRollup: 'सामान रोल-अप',
+        navIssues: 'समस्याएं (Issues)',
+        navHandovers: 'हैंडओवर सेंटर',
+        navNotifications: 'अलर्ट और सूचनाएं',
+        navReports: 'रिपोर्ट और सिंक',
+        navAudit: 'ऑडिट लॉग',
+        navSettings: 'मास्टर डेटा',
+        totalRooms: 'कुल कमरे',
+        occupancy: 'ऑक्यूपेंसी',
+        workersAllotted: 'आवंटित स्टाफ',
+        totalItems: 'कुल सामान',
+        openIssues: 'खुली समस्याएं',
+        pendingChecks: 'लंबित जांच',
+        allFloors: 'सभी फ्लोर',
+        lowerFloor: 'निचला फ्लोर (Lower)',
+        upperFloor: 'ऊपरी फ्लोर (Upper)',
+        searchRooms: 'कमरा या स्टाफ खोजें...',
+        backToRooms: 'कमरों पर वापस जाएं',
+        tabWorkers: 'स्टाफ (2 स्लॉट)',
+        tabInventory: 'सामान चेकलिस्ट',
+        tabHandover: 'शिफ्टिंग और हैंडओवर',
+        tabHistory: 'इतिहास',
+        allotWorker: 'स्टाफ जोड़ें',
+        expected: 'अपेक्षित',
+        actual: 'वास्तविक',
+        variance: 'अंतर',
+        checked: 'जांच हो गई',
+        damaged: 'खराब',
+        missing: 'गायब',
+        replaced: 'बदला गया',
+        remarks: 'टिप्पणी (Remarks)',
+        noIssues: 'इस फ़िल्टर में कोई समस्या नहीं मिली।',
+        exportSummary: 'सारांश CSV डाउनलोड करें',
+        exportInventory: 'पूरा इन्वेंट्री CSV डाउनलोड करें',
+        exportBackup: 'JSON बैकअप डाउनलोड करें',
+        importBackup: 'JSON बैकअप रीस्टोर करें',
+        printReport: 'प्रिंट / PDF सेव करें',
+        resetBaseline: 'PRD बेसलाइन पर रीसेट करें',
+        statusDistribution: 'स्थिति के अनुसार कमरे',
+        floorComparison: 'फ्लोर के अनुसार कुल सामान'
+      }
+    };
+
+    const STORAGE_KEY = 'colony_room_manager_state_v1';
+
+    function uid(prefix) {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function createBaselineState() {
+      const items = STANDARD_ITEMS.map(it => ({ ...it, active: true }));
+      const rooms = [];
+      ['Lower', 'Upper'].forEach(floor => {
+        for (let i = 1; i <= 10; i++) {
+          const code = `${floor}-${i}`;
+          const roomItems = items.map(it => ({
+            itemId: it.id,
+            qty: it.defaultQty,
+            condition: 'OK',
+            remarks: '',
+            checked: false,
+            checkedBy: null,
+            checkedAt: null
+          }));
+          rooms.push({
+            id: code,
+            code,
+            floor,
+            status: 'Vacant',
+            shiftingDate: '',
+            shiftingReason: '',
+            locked: false,
+            roomItems,
+            handovers: []
+          });
+        }
+      });
+      return {
+        version: '2.0.0',
+        lastSync: new Date().toISOString(),
+        pendingOutbox: 0,
+        items,
+        rooms,
+        workers: [],
+        allotments: [],
+        issues: [],
+        readNotifications: [],
+        auditLogs: [
+          {
+            id: uid('aud'),
+            timestamp: new Date().toISOString(),
+            user: 'System Seed',
+            role: 'Super Admin',
+            entity: 'Colony Baseline',
+            action: 'INITIALIZE',
+            oldVal: '-',
+            newVal: '20 rooms, 23 items/room, 800 units',
+            ruleId: 'SEED'
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.rooms) && parsed.rooms.length > 0 && Array.isArray(parsed.items)) {
+            if (!Array.isArray(parsed.readNotifications)) parsed.readNotifications = [];
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return createBaselineState();
+    }
+
+    let state = loadState();
+    let ui = {
+      lang: 'en',
+      role: 'super_admin',
+      view: 'dashboard',
+      selectedRoomId: 'Lower-1',
+      roomTab: 'inventory',
+      floorFilter: 'All',
+      statusFilter: 'All',
+      roomSearch: '',
+      workerSearch: '',
+      workerFilter: 'All',
+      rollupSearch: '',
+      rollupVarianceOnly: false,
+      issueStatusFilter: 'All',
+      issuePriorityFilter: 'All',
+      auditSearch: ''
+    };
+    let charts = { status: null, floor: null, cond: null, checkPct: null, variance: null };
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function t(key) { return (I18N[ui.lang] && I18N[ui.lang][key]) || I18N.en[key] || key; }
+
+    function fmtDate(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return `${fmtDate(iso)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function fmtNum(n) { return Number(n || 0).toLocaleString('en-IN'); }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function can(action, room) {
+      const r = ui.role;
+      const scope = ROLE_META[r].floorScope;
+      const inScope = !room || !scope || room.floor === scope;
+      switch (action) {
+        case 'manage_master': return r === 'super_admin' || r === 'colony_manager';
+        case 'import_excel': return r === 'super_admin';
+        case 'allot': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper') && inScope;
+        case 'edit_qty': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper' || r === 'inspector') && inScope;
+        case 'check': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper' || r === 'inspector') && inScope;
+        case 'handover': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper') && inScope;
+        case 'override_br12': return r === 'super_admin' || r === 'colony_manager';
+        case 'resolve_issue': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper') && inScope;
+        case 'export': return r !== 'inspector';
+        case 'audit': return r === 'super_admin' || r === 'colony_manager' || r === 'auditor';
+        default: return false;
+      }
+    }
+
+    function addAudit(entity, action, oldVal, newVal, ruleId = 'MANUAL') {
+      state.auditLogs.unshift({
+        id: uid('aud'),
+        timestamp: new Date().toISOString(),
+        user: ROLE_META[ui.role].label,
+        role: ui.role,
+        entity,
+        action,
+        oldVal: String(oldVal ?? '-'),
+        newVal: String(newVal ?? '-'),
+        ruleId
+      });
+      state.pendingOutbox += 1;
+      saveState();
+      updateSyncBadge();
+    }
+
+    function updateSyncBadge() {
+      const el = document.getElementById('syncBadge');
+      const txt = document.getElementById('syncText');
+      if (!el || !txt) return;
+      if (state.pendingOutbox > 0) {
+        el.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition';
+        el.querySelector('span').className = 'w-2 h-2 rounded-full bg-amber-500';
+        txt.textContent = `${state.pendingOutbox} Pending`;
+      } else {
+        el.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition';
+        el.querySelector('span').className = 'w-2 h-2 rounded-full bg-emerald-500';
+        txt.textContent = 'Synced';
+      }
+    }
+
+    function toast(msg, type = 'info') {
+      const root = document.getElementById('toastRoot');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const div = document.createElement('div');
+      div.className = `fade-in px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 ${colors[type] || colors.info}`;
+      div.textContent = msg;
+      root.appendChild(div);
+      setTimeout(() => div.remove(), 3500);
+    }
+
+    function openModal(html) {
+      document.getElementById('modalBox').innerHTML = html;
+      document.getElementById('modalRoot').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal() { document.getElementById('modalRoot').classList.add('hidden'); }
+    document.getElementById('modalRoot').addEventListener('click', (e) => { if (e.target.id === 'modalRoot') closeModal(); });
+
+    function getRoomActiveAllotments(roomId) { return state.allotments.filter(a => a.roomId === roomId && a.active); }
+    function getWorkerById(id) { return state.workers.find(w => w.id === id); }
+    function getItemById(id) { return state.items.find(i => i.id === id); }
+
+    function getRoomStats(room) {
+      const totalQty = room.roomItems.reduce((s, ri) => s + Number(ri.qty || 0), 0);
+      const checkedCount = room.roomItems.filter(ri => ri.checked).length;
+      const itemTotal = room.roomItems.length || 1;
+      const pctChecked = Math.round((checkedCount / itemTotal) * 100);
+      const openIssues = state.issues.filter(is => is.roomId === room.id && is.status !== 'Closed').length;
+      const activeAllots = getRoomActiveAllotments(room.id);
+      return { totalQty, checkedCount, itemTotal, pctChecked, openIssues, activeAllots };
+    }
+
+    function getColonySummary() {
+      const rooms = state.rooms;
+      const totalRooms = rooms.length;
+      const occupiedOrAllotted = rooms.filter(r => r.status !== 'Vacant').length;
+      const workersAllotted = state.allotments.filter(a => a.active).length;
+      const totalItems = rooms.reduce((s, r) => s + r.roomItems.reduce((rs, ri) => rs + Number(ri.qty || 0), 0), 0);
+      const openIssues = state.issues.filter(i => i.status !== 'Closed').length;
+      const pendingChecks = rooms.filter(r => r.status !== 'Vacant' && getRoomStats(r).pctChecked < 100).length;
+      const statusCounts = {};
+      ROOM_STATUSES.forEach(st => statusCounts[st] = 0);
+      rooms.forEach(r => statusCounts[r.status] = (statusCounts[r.status] || 0) + 1);
+      const occupancyPct = totalRooms ? Math.round((workersAllotted / (totalRooms * 2)) * 100) : 0;
+      return { totalRooms, occupiedOrAllotted, workersAllotted, totalItems, openIssues, pendingChecks, statusCounts, occupancyPct };
+    }
+
+    function getNotifications() {
+      const notifs = [];
+      state.issues.filter(i => i.status !== 'Closed').forEach(i => {
+        const it = getItemById(i.itemId);
+        notifs.push({
+          id: `n_iss_${i.id}`,
+          type: 'issue',
+          severity: i.priority === 'High' ? 'high' : 'medium',
+          title: `${i.roomId}: ${it?.name || 'Item'} marked ${i.type}`,
+          desc: i.note,
+          ruleId: 'AR-05',
+          time: i.openedAt,
+          actionView: 'issues',
+          actionRoom: i.roomId
+        });
+      });
+      state.rooms.forEach(r => {
+        const st = getRoomStats(r);
+        if (r.status !== 'Vacant' && st.pctChecked < 100) {
+          notifs.push({
+            id: `n_chk_${r.id}`,
+            type: 'check',
+            severity: 'medium',
+            title: `${r.code}: Inspection pending (${st.pctChecked}%)`,
+            desc: `${st.itemTotal - st.checkedCount} of ${st.itemTotal} items still unchecked.`,
+            ruleId: 'AR-08',
+            time: new Date().toISOString(),
+            actionView: 'room_detail',
+            actionRoom: r.id
+          });
+        }
+        if (r.shiftingDate) {
+          notifs.push({
+            id: `n_shf_${r.id}_${r.shiftingDate}`,
+            type: 'shift',
+            severity: 'info',
+            title: `${r.code}: Shifting scheduled (${fmtDate(r.shiftingDate)})`,
+            desc: r.shiftingReason || 'Prepare handover checklist and signature.',
+            ruleId: 'AR-09',
+            time: r.shiftingDate,
+            actionView: 'handovers',
+            actionRoom: r.id
+          });
+        }
+      });
+      return notifs;
+    }
+
+    function statusBadgeClass(status) {
+      switch (status) {
+        case 'Vacant': return 'bg-slate-100 text-slate-700 border-slate-200';
+        case 'Allotted': return 'bg-amber-50 text-amber-700 border-amber-200';
+        case 'Checked (Ready)': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        case 'Occupied': return 'bg-sky-50 text-sky-700 border-sky-200';
+        case 'Under Shifting': return 'bg-purple-50 text-purple-700 border-purple-200';
+        default: return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+    }
+
+    function conditionClass(cond) {
+      switch (cond) {
+        case 'OK': return 'bg-emerald-600 text-white border-emerald-600';
+        case 'Damaged': return 'bg-amber-500 text-white border-amber-500';
+        case 'Missing': return 'bg-rose-600 text-white border-rose-600';
+        case 'Replaced': return 'bg-sky-600 text-white border-sky-600';
+        default: return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+    }
+
+    function loadSampleDemoData() {
+      if (state.allotments.length > 0) {
+        toast('Sample demo staff already loaded.', 'info');
+        return;
+      }
+      const demoWorkers = [
+        { id: 'w1', name: 'Rajesh Kumar', empId: 'EMP-101', mobile: '9826100101', department: 'Electrical', emergency: '', active: true },
+        { id: 'w2', name: 'Sunil Verma', empId: 'EMP-102', mobile: '9826100102', department: 'Mechanical', emergency: '', active: true },
+        { id: 'w3', name: 'Mahesh Sahu', empId: 'EMP-103', mobile: '9826100103', department: 'Civil', emergency: '', active: true },
+        { id: 'w4', name: 'Dinesh Yadav', empId: 'EMP-104', mobile: '9826100104', department: 'Maintenance', emergency: '', active: true },
+        { id: 'w5', name: 'Prakash Patel', empId: 'EMP-105', mobile: '9826100105', department: 'Operations', emergency: '', active: true },
+        { id: 'w6', name: 'Vikram Singh', empId: 'EMP-106', mobile: '9826100106', department: 'Security', emergency: '', active: true },
+        { id: 'w7', name: 'Anil Thakur', empId: 'EMP-107', mobile: '9826100107', department: 'Operations', emergency: '', active: true }
+      ];
+      state.workers = demoWorkers;
+      const today = new Date().toISOString().slice(0, 10);
+      const twoDaysLater = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+
+      state.allotments.push(
+        { id: uid('al'), roomId: 'Lower-1', workerId: 'w1', bedNo: 'B-1', startDate: today, endDate: '', remarks: 'Demo', active: true },
+        { id: uid('al'), roomId: 'Lower-1', workerId: 'w2', bedNo: 'B-2', startDate: today, endDate: '', remarks: 'Demo', active: true }
+      );
+      const l1 = state.rooms.find(r => r.id === 'Lower-1');
+      l1.status = 'Checked (Ready)';
+      l1.roomItems.forEach(ri => { ri.checked = true; ri.checkedBy = 'Room Inspector'; ri.checkedAt = new Date().toISOString(); });
+
+      state.allotments.push(
+        { id: uid('al'), roomId: 'Lower-2', workerId: 'w3', bedNo: 'B-1', startDate: today, endDate: '', remarks: 'Demo', active: true },
+        { id: uid('al'), roomId: 'Lower-2', workerId: 'w4', bedNo: 'B-2', startDate: today, endDate: '', remarks: 'Demo', active: true }
+      );
+      const l2 = state.rooms.find(r => r.id === 'Lower-2');
+      l2.status = 'Allotted';
+      l2.shiftingDate = twoDaysLater;
+      l2.roomItems.slice(0, 12).forEach(ri => { ri.checked = true; ri.checkedBy = 'Floor Supervisor'; ri.checkedAt = new Date().toISOString(); });
+      const mat = l2.roomItems.find(ri => ri.itemId === 21);
+      mat.condition = 'Damaged';
+      mat.remarks = 'Spring loose (demo remark)';
+      state.issues.push({
+        id: uid('iss'), roomId: 'Lower-2', itemId: 21, type: 'Damaged', priority: 'Medium', status: 'Open',
+        note: 'Spring loose (demo remark)', resolution: '', openedAt: new Date().toISOString(), closedAt: null, owner: 'Colony Manager'
+      });
+
+      state.allotments.push(
+        { id: uid('al'), roomId: 'Upper-1', workerId: 'w5', bedNo: 'B-1', startDate: today, endDate: '', remarks: 'Demo', active: true }
+      );
+      const u1 = state.rooms.find(r => r.id === 'Upper-1');
+      u1.status = 'Occupied';
+      const pil = u1.roomItems.find(ri => ri.itemId === 22);
+      pil.condition = 'Missing';
+      pil.qty = 0;
+      pil.remarks = 'Missing during check (demo)';
+      state.issues.push({
+        id: uid('iss'), roomId: 'Upper-1', itemId: 22, type: 'Missing', priority: 'High', status: 'Open',
+        note: 'Missing during check (demo)', resolution: '', openedAt: new Date().toISOString(), closedAt: null, owner: 'Colony Manager'
+      });
+
+      state.allotments.push(
+        { id: uid('al'), roomId: 'Upper-3', workerId: 'w6', bedNo: 'B-1', startDate: today, endDate: '', remarks: 'Demo', active: true }
+      );
+      state.rooms.find(r => r.id === 'Upper-3').status = 'Allotted';
+
+      addAudit('Demo Data', 'LOAD_SAMPLE', '-', '7 demo staff (6 allotted, 1 directory), 4 rooms, 2 sample issues', 'DEMO');
+      toast('Sample demo data loaded!', 'success');
+      render();
+    }
+
+    // ---------- GROUPED NAVIGATION ----------
+    function buildNavItems() {
+      const openIssues = state.issues.filter(i => i.status !== 'Closed').length;
+      const unreadNotifs = getNotifications().filter(n => !state.readNotifications.includes(n.id)).length;
+      const groups = [
+        {
+          title: t('grpOverview'),
+          items: [
+            { id: 'dashboard', label: t('navDashboard'), icon: 'layout-dashboard', show: true },
+            { id: 'floor_map', label: t('navFloorMap'), icon: 'map', show: true },
+            { id: 'analytics', label: t('navAnalytics'), icon: 'bar-chart-3', show: true }
+          ]
+        },
+        {
+          title: t('grpOperations'),
+          items: [
+            { id: 'add_worker', label: t('navAddWorker'), icon: 'user-plus', show: can('allot') },
+            { id: 'workers', label: t('navWorkers'), icon: 'users', show: true, badge: state.workers.length || '' },
+            { id: 'rooms', label: t('navRooms'), icon: 'door-open', show: true },
+            { id: 'rollup', label: t('navRollup'), icon: 'package-check', show: true },
+            { id: 'issues', label: t('navIssues'), icon: 'alert-triangle', show: true, badge: openIssues || '', danger: openIssues > 0 },
+            { id: 'handovers', label: t('navHandovers'), icon: 'file-signature', show: true }
+          ]
+        },
+        {
+          title: t('grpAdmin'),
+          items: [
+            { id: 'notifications', label: t('navNotifications'), icon: 'bell', show: true, badge: unreadNotifs || '', danger: unreadNotifs > 0 },
+            { id: 'reports', label: t('navReports'), icon: 'file-spreadsheet', show: can('export') },
+            { id: 'audit', label: t('navAudit'), icon: 'shield-check', show: can('audit') },
+            { id: 'settings', label: t('navSettings'), icon: 'settings', show: true }
+          ]
+        }
+      ];
+
+      return groups.map(g => {
+        const visible = g.items.filter(i => i.show);
+        if (!visible.length) return '';
+        return `
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400/80 px-3 pt-3 pb-1">${esc(g.title)}</div>
+          ${visible.map(it => {
+            const active = (ui.view === it.id || (ui.view === 'room_detail' && it.id === 'rooms'));
+            return `<button data-nav="${it.id}" class="side-nav-item ${active ? 'active' : ''} w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium">
+              <span class="flex items-center gap-2.5 truncate"><i data-lucide="${it.icon}" class="w-4 h-4 shrink-0"></i><span class="truncate">${esc(it.label)}</span></span>
+              ${it.badge ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${active ? 'bg-white/25 text-white' : it.danger ? 'bg-rose-500 text-white' : 'bg-slate-700 text-slate-200'}">${it.badge}</span>` : ''}
+            </button>`;
+          }).join('')}
+        `;
+      }).join('');
+    }
+
+    function navigate(view, roomId) {
+      ui.view = view;
+      if (roomId) ui.selectedRoomId = roomId;
+      closeDrawer();
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function closeDrawer() {
+      document.getElementById('mobileDrawer').classList.add('hidden');
+      document.getElementById('mobileDrawerBackdrop').classList.add('hidden');
+    }
+
+    function destroyCharts() {
+      Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+    }
+
+    function render() {
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.getElementById('langToggle').textContent = ui.lang === 'en' ? 'हिन्दी' : 'English';
+      document.getElementById('activeRoleBadge').textContent = ROLE_META[ui.role].label;
+      document.getElementById('rolePermHint').textContent = ROLE_META[ui.role].hint;
+
+      const qBtn = document.getElementById('quickAddWorkerBtn');
+      if (qBtn) qBtn.style.display = can('allot') ? '' : 'none';
+
+      const unreadCount = getNotifications().filter(n => !state.readNotifications.includes(n.id)).length;
+      const dot = document.getElementById('notifDot');
+      if (dot) {
+        dot.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+        dot.classList.toggle('hidden', unreadCount === 0);
+      }
+
+      const navHtml = buildNavItems();
+      document.getElementById('desktopNavLinks').innerHTML = navHtml;
+      document.getElementById('mobileNavLinks').innerHTML = navHtml;
+      document.querySelectorAll('[data-nav]').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.nav)));
+      document.querySelectorAll('.mob-tab').forEach(btn => {
+        const active = btn.dataset.view === ui.view || (ui.view === 'room_detail' && btn.dataset.view === 'rooms');
+        btn.className = `mob-tab flex flex-col items-center gap-0.5 text-[10px] font-semibold px-2 py-1 rounded-lg ${active ? 'text-blue-700 bg-blue-50' : 'text-slate-500'}`;
+      });
+
+      updateSyncBadge();
+      destroyCharts();
+
+      const main = document.getElementById('mainContent');
+      switch (ui.view) {
+        case 'dashboard': renderDashboard(main); break;
+        case 'floor_map': renderFloorMap(main); break;
+        case 'analytics': renderAnalytics(main); break;
+        case 'add_worker': renderAddWorkerPage(main); break;
+        case 'workers': renderWorkersDirectory(main); break;
+        case 'rooms': renderRooms(main); break;
+        case 'room_detail': renderRoomDetail(main); break;
+        case 'rollup': renderRollup(main); break;
+        case 'issues': renderIssues(main); break;
+        case 'handovers': renderHandoverCenter(main); break;
+        case 'notifications': renderNotificationsPage(main); break;
+        case 'reports': renderReports(main); break;
+        case 'audit': renderAudit(main); break;
+        case 'settings': renderSettings(main); break;
+        default: renderDashboard(main);
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ---------- 1. DASHBOARD ----------
+    function renderDashboard(el) {
+      const s = getColonySummary();
+      const lowerItems = state.rooms.filter(r => r.floor === 'Lower').reduce((acc, r) => acc + getRoomStats(r).totalQty, 0);
+      const upperItems = state.rooms.filter(r => r.floor === 'Upper').reduce((acc, r) => acc + getRoomStats(r).totalQty, 0);
+      const filteredRooms = state.rooms.filter(r => ui.floorFilter === 'All' || r.floor === ui.floorFilter);
+      const upcomingShifts = state.rooms.filter(r => r.shiftingDate).sort((a, b) => a.shiftingDate.localeCompare(b.shiftingDate)).slice(0, 4);
+
+      el.innerHTML = `
+        <!-- Gradient Hero Banner -->
+        <div class="hero-banner rounded-2xl p-5 sm:p-6 text-white shadow-lg mb-5 fade-in">
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/15 backdrop-blur mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>Mohmela - Sirpur Dam Colony • Live Overview</span>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${esc(t('navDashboard'))}</h2>
+              <p class="text-xs sm:text-sm text-blue-100 mt-1 max-w-xl">
+                ${ui.lang === 'hi' ? 'सभी 20 कमरों, स्टाफ और 800 मानक सामान का लाइव नियंत्रण केंद्र।' : 'Live command center for 20 colony rooms, staff allotments, inspections, handovers & zero-formula inventory roll-ups.'}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${can('allot') ? `<button data-jump="add_worker" class="px-4 py-2.5 rounded-xl bg-white text-[#0f1f36] text-xs font-bold shadow hover:bg-blue-50 transition inline-flex items-center gap-1.5"><i data-lucide="user-plus" class="w-4 h-4"></i>${t('navAddWorker')}</button>` : ''}
+              <button data-jump="floor_map" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition inline-flex items-center gap-1.5"><i data-lucide="map" class="w-4 h-4"></i>${t('navFloorMap')}</button>
+              ${state.allotments.length === 0 ? `<button id="dashDemoBtn" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">Load Demo Data</button>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+          ${[
+            { label: t('totalRooms'), val: fmtNum(s.totalRooms), sub: '10 Lower • 10 Upper', icon: 'building', color: 'bg-slate-100 text-slate-700', jump: 'rooms' },
+            { label: t('occupancy'), val: s.occupancyPct + '%', sub: `${s.workersAllotted} / ${s.totalRooms * 2} beds`, icon: 'pie-chart', color: 'bg-blue-50 text-blue-700', jump: 'floor_map' },
+            { label: t('workersAllotted'), val: fmtNum(s.workersAllotted), sub: `${state.workers.length} in directory`, icon: 'users', color: 'bg-sky-50 text-sky-700', jump: 'workers' },
+            { label: t('totalItems'), val: fmtNum(s.totalItems), sub: 'Baseline: ' + fmtNum(state.items.reduce((a, b) => a + b.defaultQty, 0) * s.totalRooms), icon: 'package', color: 'bg-emerald-50 text-emerald-700', jump: 'rollup' },
+            { label: t('openIssues'), val: fmtNum(s.openIssues), sub: 'AR-05 auto-raised', icon: 'alert-triangle', color: s.openIssues ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-500', jump: 'issues' },
+            { label: t('pendingChecks'), val: fmtNum(s.pendingChecks), sub: 'Incomplete rooms', icon: 'clipboard-check', color: s.pendingChecks ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500', jump: 'rooms' }
+          ].map(k => `
+            <div data-jump="${k.jump}" class="kpi-card cursor-pointer bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-semibold text-slate-500 truncate">${k.label}</span>
+                <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${k.color}"><i data-lucide="${k.icon}" class="w-3.5 h-3.5"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold text-slate-900 tracking-tight">${k.val}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5 truncate">${k.sub}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">${t('statusDistribution')}</h3>
+            <div class="relative h-60"><canvas id="statusChart"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">${t('floorComparison')}</h3>
+            <div class="relative h-60"><canvas id="floorChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Quick Room Grid -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-slate-800">${t('navRooms')} (${filteredRooms.length})</h3>
+            <div class="flex items-center gap-2">
+              <select id="dashFloorFilter" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                <option value="All" ${ui.floorFilter === 'All' ? 'selected' : ''}>${t('allFloors')}</option>
+                <option value="Lower" ${ui.floorFilter === 'Lower' ? 'selected' : ''}>${t('lowerFloor')}</option>
+                <option value="Upper" ${ui.floorFilter === 'Upper' ? 'selected' : ''}>${t('upperFloor')}</option>
+              </select>
+              <button data-jump="rooms" class="text-xs font-bold text-blue-700 hover:underline">View All &rarr;</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+            ${filteredRooms.map(r => {
+              const st = getRoomStats(r);
+              return `<button data-open-room="${r.id}" class="text-left p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition bg-slate-50/40">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-extrabold text-xs text-slate-900">${r.code}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${statusBadgeClass(r.status)}">${r.status === 'Checked (Ready)' ? 'Ready' : r.status}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-1.5">${st.activeAllots.length}/2 beds • ${st.totalQty} items</div>
+                <div class="w-full h-1.5 bg-slate-200 rounded-full mt-1.5 overflow-hidden">
+                  <div class="h-full ${st.pctChecked === 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${st.pctChecked}%"></div>
+                </div>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        ${upcomingShifts.length ? `
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-800">Upcoming Shifting Reminders (AR-09)</h3>
+            <button data-jump="handovers" class="text-xs font-bold text-blue-700 hover:underline">Handover Center &rarr;</button>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${upcomingShifts.map(r => `
+              <div class="py-2 flex items-center justify-between text-xs">
+                <div><span class="font-bold text-slate-900">${r.code}</span> • ${r.status}</div>
+                <div class="flex items-center gap-3">
+                  <span class="font-semibold text-amber-700">${fmtDate(r.shiftingDate)}</span>
+                  <button data-open-room="${r.id}" class="text-blue-700 font-bold hover:underline">Open</button>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>` : ''}
+      `;
+
+      document.getElementById('dashFloorFilter')?.addEventListener('change', (e) => { ui.floorFilter = e.target.value; render(); });
+      document.getElementById('dashDemoBtn')?.addEventListener('click', loadSampleDemoData);
+      el.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.jump)));
+      el.querySelectorAll('[data-open-room]').forEach(b => b.addEventListener('click', () => navigate('room_detail', b.dataset.openRoom)));
+
+      if (window.Chart && document.getElementById('statusChart')) { try {
+        charts.status = new Chart(document.getElementById('statusChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ROOM_STATUSES,
+            datasets: [{ data: ROOM_STATUSES.map(k => s.statusCounts[k] || 0), backgroundColor: ['#94a3b8', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6'], borderWidth: 2, borderColor: '#fff' }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+        });
+        const expectedPerFloor = state.items.reduce((a, b) => a + b.defaultQty, 0) * 10;
+        charts.floor = new Chart(document.getElementById('floorChart'), {
+          type: 'bar',
+          data: {
+            labels: ['Lower Floor (10 rooms)', 'Upper Floor (10 rooms)'],
+            datasets: [
+              { label: 'Expected', data: [expectedPerFloor, expectedPerFloor], backgroundColor: '#cbd5e1', borderRadius: 8 },
+              { label: 'Actual', data: [lowerItems, upperItems], backgroundColor: '#1e3a5f', borderRadius: 8 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+        });
+      } catch (err) { console.warn('Chart error:', err); } }
+    }
+
+    // ---------- 2. NEW: VISUAL FLOOR MAP ----------
+    function renderFloorMap(el) {
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">${t('navFloorMap')}</h2>
+            <p class="text-xs text-slate-500">Visual 2-floor colony layout with live bed slots (BR-01: 2 beds/room) &amp; issue indicators.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Vacant</span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Allotted</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Ready</span>
+            <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Occupied</span>
+            <span class="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200">Shifting</span>
+          </div>
+        </div>
+
+        ${['Upper', 'Lower'].map(floor => {
+          const fRooms = state.rooms.filter(r => r.floor === floor);
+          const fBeds = fRooms.reduce((acc, r) => acc + getRoomActiveAllotments(r.id).length, 0);
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm mb-5">
+              <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-xs" style="background:${floor === 'Upper' ? '#2563eb' : '#0f1f36'}">${floor === 'Upper' ? 'U' : 'L'}</span>
+                  <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">${floor} Floor (${fRooms.length} Rooms)</h3>
+                    <p class="text-[11px] text-slate-500">Occupancy: <strong>${fBeds} / ${fRooms.length * 2}</strong> beds filled</p>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                ${fRooms.map(r => {
+                  const st = getRoomStats(r);
+                  const borderMap = {
+                    'Vacant': 'border-slate-200 bg-slate-50/50',
+                    'Allotted': 'border-amber-300 bg-amber-50/40',
+                    'Checked (Ready)': 'border-emerald-400 bg-emerald-50/40',
+                    'Occupied': 'border-sky-300 bg-sky-50/40',
+                    'Under Shifting': 'border-purple-300 bg-purple-50/40'
+                  };
+                  return `
+                    <button data-open-room="${r.id}" class="relative text-left p-3 rounded-xl border-2 ${borderMap[r.status] || 'border-slate-200'} hover:shadow-md hover:-translate-y-0.5 transition">
+                      ${st.openIssues ? `<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow" title="${st.openIssues} open issues">${st.openIssues}</span>` : ''}
+                      <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-extrabold text-slate-900">${r.code}</span>
+                        <span class="text-[10px] font-bold text-slate-500">${st.pctChecked}%</span>
+                      </div>
+                      <div class="space-y-1.5 mb-2">
+                        ${[0, 1].map(idx => {
+                          const al = st.activeAllots[idx];
+                          const w = al ? getWorkerById(al.workerId) : null;
+                          return w
+                            ? `<div class="text-[10px] font-semibold px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-800 truncate flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0"></span><span class="truncate">${esc(w.name)}</span></div>`
+                            : `<div class="text-[10px] px-2 py-1 rounded-md border border-dashed border-slate-300 text-slate-400">Bed ${idx + 1} Vacant</div>`;
+                        }).join('')}
+                      </div>
+                      <div class="text-[10px] text-slate-500 flex justify-between">
+                        <span>${st.totalQty} items</span>
+                        <span class="font-semibold">${r.status === 'Checked (Ready)' ? 'Ready' : r.status}</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+      el.querySelectorAll('[data-open-room]').forEach(b => b.addEventListener('click', () => navigate('room_detail', b.dataset.openRoom)));
+    }
+
+    // ---------- 3. NEW: DEDICATED ADD WORKER PAGE ----------
+    function renderAddWorkerPage(el) {
+      if (!can('allot')) {
+        el.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center"><h2 class="text-lg font-bold text-slate-900">Access Restricted</h2><p class="text-xs text-slate-500 mt-1">Switch to Super Admin, Colony Manager, or Floor Supervisor to add staff.</p></div>`;
+        return;
+      }
+      const scope = ROLE_META[ui.role].floorScope;
+      const availableRooms = state.rooms.filter(r => {
+        if (scope && r.floor !== scope) return false;
+        if (r.locked) return false;
+        return getRoomActiveAllotments(r.id).length < 2;
+      });
+      const recentWorkers = [...state.workers].reverse().slice(0, 6);
+
+      el.innerHTML = `
+        <div class="mb-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900">${t('navAddWorker')}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Add staff to the Colony Directory and optionally allot a room right away (BR-01, BR-02, BR-08, BR-10).</p>
+            </div>
+            <button id="goDirBtn" class="text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5">
+              <i data-lucide="users" class="w-4 h-4"></i> View Directory (${state.workers.length})
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Main Form Card -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <form id="dedicatedAddWorkerForm" class="space-y-4">
+              <div class="pb-3 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-900">1. Staff Details</h3>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div class="sm:col-span-2">
+                  <label class="block font-bold text-slate-700 mb-1">Full Name *</label>
+                  <input id="awName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g. Ramesh Kumar Sahu" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Employee ID (Emp ID)</label>
+                  <input id="awEmp" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase" placeholder="e.g. EMP-205" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">10-Digit Mobile Number</label>
+                  <input id="awMobile" maxlength="10" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="9876543210" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Department / Trade</label>
+                  <select id="awDept" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Select department...</option>
+                    <option value="Operations">Operations</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="Mechanical">Mechanical</option>
+                    <option value="Civil">Civil</option>
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="Security">Security</option>
+                    <option value="Housekeeping">Housekeeping</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Emergency / Alternate Phone</label>
+                  <input id="awEmergency" maxlength="10" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Optional" />
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                <strong>BR-08:</strong> At least one of a valid Emp ID or 10-digit mobile number is required.
+              </p>
+
+              <!-- Optional Instant Room Allotment -->
+              <div class="pt-3 border-t border-slate-100">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="awAllotNow" type="checkbox" checked class="w-4 h-4 accent-blue-600 rounded" />
+                  <span class="text-sm font-bold text-slate-900">2. Allot a Room Immediately (Optional)</span>
+                </label>
+              </div>
+
+              <div id="awRoomSection" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs bg-blue-50/50 border border-blue-100 rounded-xl p-4">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Select Room (${availableRooms.length} open)</label>
+                  <select id="awRoom" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+                    ${availableRooms.length ? availableRooms.map(r => {
+                      const cnt = getRoomActiveAllotments(r.id).length;
+                      return `<option value="${r.id}">${r.code} (${r.floor} • ${cnt}/2 beds)</option>`;
+                    }).join('') : `<option value="">No vacant bed slots</option>`}
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Bed / Cot No (BR-10)</label>
+                  <input id="awBed" value="B-1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Start Date</label>
+                  <input id="awStart" type="date" value="${new Date().toISOString().slice(0, 10)}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block font-bold text-slate-700 mb-1">Remarks</label>
+                  <input id="awRemarks" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white" placeholder="Optional note (English / Hindi / Hinglish)" />
+                </div>
+              </div>
+
+              <div id="awError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+              <div class="flex flex-wrap justify-end gap-2 pt-2">
+                <button type="reset" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Clear Form</button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl text-white text-xs font-bold shadow-md hover:opacity-95 transition" style="background:linear-gradient(90deg,#1e3a5f,#2563eb)">
+                  Save Staff &amp; Allot
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right Sidebar: Rules + Recently Added -->
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-2">Live Validation Guardrails</h3>
+              <ul class="text-xs text-slate-600 space-y-2">
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span> <span><strong>BR-01:</strong> Max 2 active staff per room.</span></li>
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span> <span><strong>BR-02 / AR-02:</strong> Blocks duplicate active allotments across rooms.</span></li>
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span> <span><strong>BR-08:</strong> Emp ID or 10-digit mobile checked.</span></li>
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span> <span><strong>BR-10:</strong> Bed/Cot number auto-suggested &amp; unique per room.</span></li>
+              </ul>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-2">Recently Added Staff</h3>
+              ${recentWorkers.length ? `<div class="space-y-2">
+                ${recentWorkers.map(w => {
+                  const al = state.allotments.find(a => a.workerId === w.id && a.active);
+                  return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="font-bold text-slate-900 truncate">${esc(w.name)}</div>
+                      <div class="text-[10px] text-slate-500">${esc(w.empId || w.mobile || '-')} ${w.department ? '• ' + esc(w.department) : ''}</div>
+                    </div>
+                    ${al ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 shrink-0">${al.roomId}</span>` : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 shrink-0">Unallotted</span>`}
+                  </div>`;
+                }).join('')}
+              </div>` : `<p class="text-xs text-slate-400">No staff added yet. Use the form to add your first staff member.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('goDirBtn').addEventListener('click', () => navigate('workers'));
+      const allotCheck = document.getElementById('awAllotNow');
+      const roomSec = document.getElementById('awRoomSection');
+      const roomSel = document.getElementById('awRoom');
+      const bedInp = document.getElementById('awBed');
+
+      const suggestBed = () => {
+        if (!roomSel.value) return;
+        const beds = getRoomActiveAllotments(roomSel.value).map(a => a.bedNo);
+        bedInp.value = beds.includes('B-1') ? 'B-2' : 'B-1';
+      };
+      suggestBed();
+      roomSel.addEventListener('change', suggestBed);
+      allotCheck.addEventListener('change', () => roomSec.classList.toggle('hidden', !allotCheck.checked));
+
+      document.getElementById('dedicatedAddWorkerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const err = document.getElementById('awError');
+        const showErr = (m) => { err.textContent = m; err.classList.remove('hidden'); };
+        err.classList.add('hidden');
+
+        const name = document.getElementById('awName').value.trim();
+        const empId = document.getElementById('awEmp').value.trim().toUpperCase();
+        const mobile = document.getElementById('awMobile').value.trim();
+        const department = document.getElementById('awDept').value;
+        const emergency = document.getElementById('awEmergency').value.trim();
+
+        const validMobile = /^\d{10}$/.test(mobile);
+        if (!name) return showErr('Staff full name is required.');
+        if (!empId && !validMobile) return showErr('BR-08: Enter a valid Emp ID or a 10-digit mobile number.');
+        if (mobile && !validMobile) return showErr('BR-08: Mobile number must be exactly 10 digits.');
+
+        // Duplicate check (AR-11 / BR-02)
+        const dup = state.workers.find(w => (empId && w.empId && w.empId.toUpperCase() === empId) || (validMobile && w.mobile === mobile));
+        if (dup) {
+          const activeOther = state.allotments.find(a => a.workerId === dup.id && a.active);
+          if (activeOther) return showErr(`AR-02 / AR-11: ${dup.name} already exists and is actively allotted to ${activeOther.roomId}.`);
+          return showErr(`AR-11: Staff "${dup.name}" with this Emp ID or mobile already exists in the directory.`);
+        }
+
+        const worker = { id: uid('w'), name, empId, mobile, department, emergency, active: true };
+        state.workers.push(worker);
+
+        if (allotCheck.checked && roomSel.value) {
+          const room = state.rooms.find(r => r.id === roomSel.value);
+          const bedNo = bedInp.value.trim();
+          const startDate = document.getElementById('awStart').value;
+          const remarks = document.getElementById('awRemarks').value.trim();
+          const existingBeds = getRoomActiveAllotments(room.id).map(a => a.bedNo.toLowerCase());
+          if (existingBeds.length >= 2) {
+            state.workers.pop();
+            return showErr(`BR-01: ${room.code} already has 2 active staff members.`);
+          }
+          if (existingBeds.includes(bedNo.toLowerCase())) {
+            state.workers.pop();
+            return showErr(`BR-10: Bed/Cot "${bedNo}" is already used in ${room.code}.`);
+          }
+          state.allotments.push({ id: uid('al'), roomId: room.id, workerId: worker.id, bedNo, startDate, endDate: '', remarks, active: true });
+          const prevSt = room.status;
+          if (room.status === 'Vacant') room.status = 'Allotted';
+          addAudit(room.code, 'ADD_AND_ALLOT', prevSt, `${worker.name} (Bed ${bedNo})`, 'AR-01');
+          toast(`${worker.name} added & allotted to ${room.code}!`, 'success');
+        } else {
+          addAudit('Staff Directory', 'ADD_WORKER', '-', `${worker.name} (${empId || mobile})`, 'FR-14');
+          toast(`${worker.name} added to Colony Staff Directory!`, 'success');
+        }
+        render();
+      });
+    }
+
+    // ---------- 4. NEW: WORKERS DIRECTORY PAGE ----------
+    function renderWorkersDirectory(el) {
+      const q = ui.workerSearch.trim().toLowerCase();
+      const rows = state.workers.map(w => {
+        const activeAl = state.allotments.find(a => a.workerId === w.id && a.active);
+        return { w, activeAl };
+      }).filter(({ w, activeAl }) => {
+        if (ui.workerFilter === 'Allotted' && !activeAl) return false;
+        if (ui.workerFilter === 'Unallotted' && activeAl) return false;
+        if (q) {
+          return w.name.toLowerCase().includes(q) || (w.empId || '').toLowerCase().includes(q) || (w.mobile || '').includes(q) || (w.department || '').toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">${t('navWorkers')} (${rows.length})</h2>
+            <p class="text-xs text-slate-500">Complete staff roster with active room allotment status &amp; quick actions.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="wSearchInp" value="${esc(ui.workerSearch)}" placeholder="Search name, Emp ID, mobile..." class="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white w-52" />
+            <select id="wFilterSel" class="text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-200 bg-white">
+              <option value="All" ${ui.workerFilter === 'All' ? 'selected' : ''}>All Staff</option>
+              <option value="Allotted" ${ui.workerFilter === 'Allotted' ? 'selected' : ''}>Allotted Only</option>
+              <option value="Unallotted" ${ui.workerFilter === 'Unallotted' ? 'selected' : ''}>Unallotted Only</option>
+            </select>
+            ${can('allot') ? `<button id="dirAddBtn" class="text-xs font-bold px-3.5 py-2 rounded-lg text-white inline-flex items-center gap-1" style="background:var(--brand)"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i> ${t('navAddWorker')}</button>` : ''}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr><th class="p-3">Staff Name</th><th class="p-3">Emp ID</th><th class="p-3">Mobile</th><th class="p-3">Department</th><th class="p-3">Status / Room</th><th class="p-3 text-right">Actions</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${rows.length ? rows.map(({ w, activeAl }) => `
+                <tr class="hover:bg-slate-50">
+                  <td class="p-3 font-bold text-slate-900">${esc(w.name)}</td>
+                  <td class="p-3">${esc(w.empId || '-')}</td>
+                  <td class="p-3">${esc(w.mobile || '-')}</td>
+                  <td class="p-3 text-slate-500">${esc(w.department || '-')}</td>
+                  <td class="p-3">
+                    ${activeAl
+                      ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">${activeAl.roomId} • Bed ${esc(activeAl.bedNo)}</span>`
+                      : `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Unallotted</span>`}
+                  </td>
+                  <td class="p-3 text-right space-x-1">
+                    ${activeAl ? `<button data-open-room="${activeAl.roomId}" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100">Open Room</button>` : ''}
+                    ${!activeAl && can('allot') ? `<button data-quick-allot="${w.id}" class="text-xs font-bold px-2.5 py-1 rounded-lg text-white bg-blue-600 hover:bg-blue-700">Allot Room</button>` : ''}
+                  </td>
+                </tr>`).join('') : `<tr><td colspan="6" class="p-8 text-center text-slate-400">No staff found. Add staff from the Add Staff page or click "Load Sample Demo Data".</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('wSearchInp').addEventListener('input', (e) => {
+        ui.workerSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const inp = document.getElementById('wSearchInp');
+        if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+      });
+      document.getElementById('wFilterSel').addEventListener('change', (e) => { ui.workerFilter = e.target.value; render(); });
+      document.getElementById('dirAddBtn')?.addEventListener('click', () => navigate('add_worker'));
+      el.querySelectorAll('[data-open-room]').forEach(b => b.addEventListener('click', () => navigate('room_detail', b.dataset.openRoom)));
+      el.querySelectorAll('[data-quick-allot]').forEach(b => b.addEventListener('click', () => {
+        const w = getWorkerById(b.dataset.quickAllot);
+        const openRooms = state.rooms.filter(r => !r.locked && getRoomActiveAllotments(r.id).length < 2);
+        if (!openRooms.length) return toast('No vacant bed slots available.', 'error');
+        openModal(`
+          <div class="p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-3">Allot Room to ${esc(w.name)}</h3>
+            <form id="qaForm" class="space-y-3 text-xs">
+              <div>
+                <label class="block font-semibold mb-1">Select Room</label>
+                <select id="qaRoom" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+                  ${openRooms.map(r => `<option value="${r.id}">${r.code} (${r.floor} • ${getRoomActiveAllotments(r.id).length}/2)</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Bed / Cot No</label>
+                <input id="qaBed" value="B-1" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="qaCancel" class="px-4 py-2 rounded-lg border border-slate-300">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-lg text-white font-semibold bg-blue-600">Allot</button>
+              </div>
+            </form>
+          </div>
+        `);
+        const qaRoomSel = document.getElementById('qaRoom');
+        const qaBedInp = document.getElementById('qaBed');
+        const updateQaBed = () => {
+          const takenBeds = getRoomActiveAllotments(qaRoomSel.value).map(a => a.bedNo.toLowerCase());
+          qaBedInp.value = takenBeds.includes('b-1') ? 'B-2' : 'B-1';
+        };
+        updateQaBed();
+        qaRoomSel.addEventListener('change', updateQaBed);
+        document.getElementById('qaCancel').addEventListener('click', closeModal);
+        document.getElementById('qaForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const room = state.rooms.find(r => r.id === document.getElementById('qaRoom').value);
+          const bedNo = document.getElementById('qaBed').value.trim();
+          const taken = getRoomActiveAllotments(room.id).map(a => a.bedNo.toLowerCase());
+          if (taken.includes(bedNo.toLowerCase())) return toast(`BR-10: Bed "${bedNo}" already taken in ${room.code}.`, 'error');
+          state.allotments.push({ id: uid('al'), roomId: room.id, workerId: w.id, bedNo, startDate: new Date().toISOString().slice(0, 10), endDate: '', remarks: '', active: true });
+          if (room.status === 'Vacant') room.status = 'Allotted';
+          addAudit(room.code, 'ALLOT_WORKER', '-', `${w.name} (Bed ${bedNo})`, 'AR-01');
+          closeModal();
+          toast(`${w.name} allotted to ${room.code}!`, 'success');
+          render();
+        });
+      }));
+    }
+
+    // ---------- 5. NEW: ANALYTICS PAGE ----------
+    function renderAnalytics(el) {
+      let ok = 0, damaged = 0, missing = 0, replaced = 0;
+      state.rooms.forEach(r => r.roomItems.forEach(ri => {
+        if (ri.condition === 'OK') ok++;
+        else if (ri.condition === 'Damaged') damaged++;
+        else if (ri.condition === 'Missing') missing++;
+        else if (ri.condition === 'Replaced') replaced++;
+      }));
+      const roomLabels = state.rooms.map(r => r.code);
+      const roomPct = state.rooms.map(r => getRoomStats(r).pctChecked);
+      const s = getColonySummary();
+      const totalItemRecords = state.rooms.length * state.items.length || 1;
+      const healthPct = Math.round((ok / totalItemRecords) * 100);
+
+      el.innerHTML = `
+        <div class="mb-5 fade-in">
+          <h2 class="text-xl font-extrabold text-slate-900">${t('navAnalytics')}</h2>
+          <p class="text-xs text-slate-500">Visual insights across inventory condition, inspection completion, and floor utilization.</p>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-[11px] font-semibold text-slate-500">Inventory Health (OK)</div>
+            <div class="text-2xl font-extrabold text-emerald-600 mt-1">${healthPct}%</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-[11px] font-semibold text-slate-500">Bed Utilization</div>
+            <div class="text-2xl font-extrabold text-blue-700 mt-1">${s.occupancyPct}%</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-[11px] font-semibold text-slate-500">Damaged + Missing</div>
+            <div class="text-2xl font-extrabold text-rose-600 mt-1">${damaged + missing}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-[11px] font-semibold text-slate-500">Audit Events Logged</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">${state.auditLogs.length}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Item Condition Breakdown (460 Room-Item Slots)</h3>
+            <div class="relative h-64"><canvas id="condChart"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Inspection % Across All 20 Rooms</h3>
+            <div class="relative h-64"><canvas id="checkPctChart"></canvas></div>
+          </div>
+        </div>
+      `;
+
+      if (window.Chart) {
+        charts.cond = new Chart(document.getElementById('condChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ['OK', 'Damaged', 'Missing', 'Replaced'],
+            datasets: [{ data: [ok, damaged, missing, replaced], backgroundColor: ['#10b981', '#f59e0b', '#e11d48', '#0ea5e9'], borderWidth: 2, borderColor: '#fff' }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+        });
+        charts.checkPct = new Chart(document.getElementById('checkPctChart'), {
+          type: 'bar',
+          data: {
+            labels: roomLabels,
+            datasets: [{ label: '% Checked', data: roomPct, backgroundColor: roomPct.map(v => v === 100 ? '#10b981' : '#2563eb'), borderRadius: 4 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    // ---------- 6. NEW: HANDOVER CENTER PAGE ----------
+    function renderHandoverCenter(el) {
+      const scheduled = state.rooms.filter(r => r.shiftingDate).sort((a, b) => a.shiftingDate.localeCompare(b.shiftingDate));
+      const completed = [];
+      state.rooms.forEach(r => r.handovers.forEach(h => completed.push({ roomCode: r.code, ...h })));
+      completed.sort((a, b) => b.date.localeCompare(a.date));
+
+      el.innerHTML = `
+        <div class="mb-5 fade-in">
+          <h2 class="text-xl font-extrabold text-slate-900">${t('navHandovers')}</h2>
+          <p class="text-xs text-slate-500">Scheduled shiftings (AR-09) &amp; completed handover certificates with sign-off history (AR-10).</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Scheduled Shiftings (${scheduled.length})</h3>
+            ${scheduled.length ? `<div class="space-y-2.5">
+              ${scheduled.map(r => `
+                <div class="p-3 rounded-xl bg-purple-50/50 border border-purple-200 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold text-slate-900">${r.code} • ${r.status}</div>
+                    <div class="text-slate-600">Date: <strong>${fmtDate(r.shiftingDate)}</strong> ${r.shiftingReason ? '• ' + esc(r.shiftingReason) : ''}</div>
+                  </div>
+                  <button data-handover-room="${r.id}" class="px-3 py-1.5 rounded-lg text-white font-semibold bg-purple-600 hover:bg-purple-700">Open Handover</button>
+                </div>`).join('')}
+            </div>` : `<p class="text-xs text-slate-400 py-6 text-center">No shifting dates scheduled yet. Set one inside any Room's Shifting &amp; Handover tab.</p>`}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Completed Handover Certificates (${completed.length})</h3>
+            ${completed.length ? `<div class="space-y-2.5">
+              ${completed.map(h => `
+                <div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-900">${h.roomCode} — Signed</span>
+                    <span class="text-[10px] text-slate-500">${fmtDateTime(h.date)}</span>
+                  </div>
+                  <div class="text-slate-600 mt-1">Signed by: <strong>${esc(h.signedBy)}</strong> • Items: ${h.totalQty}</div>
+                  <div class="text-slate-500">Staff exited: ${esc(h.workers || 'None')}</div>
+                </div>`).join('')}
+            </div>` : `<p class="text-xs text-slate-400 py-6 text-center">No handovers completed yet.</p>`}
+          </div>
+        </div>
+      `;
+      el.querySelectorAll('[data-handover-room]').forEach(b => b.addEventListener('click', () => { ui.roomTab = 'handover'; navigate('room_detail', b.dataset.handoverRoom); }));
+    }
+
+    // ---------- 7. NEW: NOTIFICATIONS PAGE ----------
+    function renderNotificationsPage(el) {
+      const notifs = getNotifications();
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">${t('navNotifications')} (${notifs.length})</h2>
+            <p class="text-xs text-slate-500">Live automated alerts generated by AR-05 (Issues), AR-08 (Pending checks), and AR-09 (Shifting reminders).</p>
+          </div>
+          ${notifs.length ? `<button id="markAllReadBtn" class="text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Mark All Read</button>` : ''}
+        </div>
+        <div class="space-y-2.5">
+          ${notifs.length ? notifs.map(n => {
+            const read = state.readNotifications.includes(n.id);
+            const badge = n.severity === 'high' ? 'bg-rose-100 text-rose-700' : n.severity === 'medium' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700';
+            return `<div class="bg-white rounded-xl border ${read ? 'border-slate-200 opacity-75' : 'border-blue-300 shadow-sm'} p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${n.ruleId}</span>
+                  <span class="font-bold text-sm text-slate-900">${esc(n.title)}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">${esc(n.desc)}</p>
+              </div>
+              <button data-notif-open="${n.actionView}" data-notif-room="${n.actionRoom || ''}" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">Open &rarr;</button>
+            </div>`;
+          }).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">All clear! No active notifications right now.</div>`}
+        </div>
+      `;
+      document.getElementById('markAllReadBtn')?.addEventListener('click', () => {
+        state.readNotifications = notifs.map(n => n.id);
+        saveState();
+        toast('All notifications marked read.', 'success');
+        render();
+      });
+      el.querySelectorAll('[data-notif-open]').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.notifRoom) navigate(b.dataset.notifOpen, b.dataset.notifRoom);
+        else navigate(b.dataset.notifOpen);
+      }));
+    }
+
+    // ---------- 8. ROOMS LIST ----------
+    function renderRooms(el) {
+      const q = ui.roomSearch.trim().toLowerCase();
+      const scope = ROLE_META[ui.role].floorScope;
+      const filtered = state.rooms.filter(r => {
+        if (scope && r.floor !== scope) return false;
+        if (ui.floorFilter !== 'All' && r.floor !== ui.floorFilter) return false;
+        if (ui.statusFilter !== 'All' && r.status !== ui.statusFilter) return false;
+        if (q) {
+          const st = getRoomStats(r);
+          const workerNames = st.activeAllots.map(a => (getWorkerById(a.workerId)?.name || '').toLowerCase()).join(' ');
+          return r.code.toLowerCase().includes(q) || workerNames.includes(q);
+        }
+        return true;
+      });
+      const floors = ['Lower', 'Upper'].filter(f => filtered.some(r => r.floor === f));
+
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-xl font-extrabold text-slate-900">${t('navRooms')} (${filtered.length})</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="roomSearchInput" type="text" value="${esc(ui.roomSearch)}" placeholder="${t('searchRooms')}" class="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white w-48 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            <select id="roomFloorFilter" class="text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-200 bg-white">
+              <option value="All" ${ui.floorFilter === 'All' ? 'selected' : ''}>${t('allFloors')}</option>
+              <option value="Lower" ${ui.floorFilter === 'Lower' ? 'selected' : ''}>Lower</option>
+              <option value="Upper" ${ui.floorFilter === 'Upper' ? 'selected' : ''}>Upper</option>
+            </select>
+            <select id="roomStatusFilter" class="text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-200 bg-white">
+              <option value="All" ${ui.statusFilter === 'All' ? 'selected' : ''}>All Statuses</option>
+              ${ROOM_STATUSES.map(st => `<option value="${st}" ${ui.statusFilter === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        ${floors.length === 0 ? `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No rooms match your filter.</div>` : ''}
+        ${floors.map(floor => `
+          <div class="mb-6">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">${floor} Floor</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              ${filtered.filter(r => r.floor === floor).map(r => {
+                const st = getRoomStats(r);
+                const wNames = st.activeAllots.map(a => getWorkerById(a.workerId)?.name || 'Unknown');
+                return `<div data-open-room="${r.id}" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-4 hover:border-blue-500 hover:shadow-md transition flex flex-col gap-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-base font-extrabold text-slate-900">${r.code}</div>
+                      <div class="text-[11px] text-slate-500">${r.floor} Floor ${r.locked ? '• 🔒 Locked' : ''}</div>
+                    </div>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusBadgeClass(r.status)}">${r.status}</span>
+                  </div>
+                  <div class="text-xs text-slate-600 min-h-[32px]">
+                    ${wNames.length ? wNames.map(n => `<div class="truncate">• ${esc(n)}</div>`).join('') : `<span class="text-slate-400 italic">No active staff (0/2)</span>`}
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                    <span>Items: <strong class="text-slate-800">${st.totalQty}</strong></span>
+                    <span>Checked: <strong class="text-slate-800">${st.pctChecked}%</strong></span>
+                    ${st.openIssues ? `<span class="text-rose-600 font-bold">${st.openIssues} issue${st.openIssues > 1 ? 's' : ''}</span>` : `<span class="text-emerald-600 font-semibold">OK</span>`}
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${st.pctChecked === 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${st.pctChecked}%"></div>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+      `;
+
+      document.getElementById('roomSearchInput').addEventListener('input', (e) => {
+        ui.roomSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const inp = document.getElementById('roomSearchInput');
+        if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+      });
+      document.getElementById('roomFloorFilter').addEventListener('change', (e) => { ui.floorFilter = e.target.value; render(); });
+      document.getElementById('roomStatusFilter').addEventListener('change', (e) => { ui.statusFilter = e.target.value; render(); });
+      el.querySelectorAll('[data-open-room]').forEach(c => c.addEventListener('click', () => navigate('room_detail', c.dataset.openRoom)));
+    }
+
+    // ---------- 9. ROOM DETAIL ----------
+    function renderRoomDetail(el) {
+      const room = state.rooms.find(r => r.id === ui.selectedRoomId) || state.rooms[0];
+      const st = getRoomStats(room);
+      const expectedTotal = state.items.reduce((s, it) => s + Number(it.defaultQty), 0);
+
+      el.innerHTML = `
+        <div class="mb-4">
+          <button id="backRoomsBtn" class="text-xs font-bold text-blue-700 hover:underline inline-flex items-center gap-1 mb-2">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> ${t('backToRooms')}
+          </button>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 class="text-xl font-extrabold text-slate-900">${room.code}</h2>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${statusBadgeClass(room.status)}">${room.status}</span>
+                ${room.locked ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-white">Locked (Post-Handover)</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-500 mt-1">${room.floor} Floor • Staff: <strong>${st.activeAllots.length}/2</strong> • Total Items: <strong>${st.totalQty}</strong> (Std: ${expectedTotal}) • Checked: <strong>${st.checkedCount}/${st.itemTotal} (${st.pctChecked}%)</strong></p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${can('handover', room) && room.locked ? `<button id="unlockRoomBtn" class="text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Unlock Room</button>` : ''}
+              ${can('allot', room) && !room.locked ? `
+                <select id="roomStatusSelect" class="text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-200 bg-white">
+                  ${ROOM_STATUSES.map(sr => `<option value="${sr}" ${room.status === sr ? 'selected' : ''}>${sr}</option>`).join('')}
+                </select>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="flex border-b border-slate-200 mb-4 gap-4 overflow-x-auto no-print">
+          ${[
+            { id: 'inventory', label: `${t('tabInventory')} (${st.pctChecked}%)` },
+            { id: 'workers', label: `${t('tabWorkers')} (${st.activeAllots.length}/2)` },
+            { id: 'handover', label: t('tabHandover') },
+            { id: 'history', label: t('tabHistory') }
+          ].map(tb => `<button data-tab="${tb.id}" class="tab-btn whitespace-nowrap pb-2.5 text-sm text-slate-600 ${ui.roomTab === tb.id ? 'active' : ''}">${tb.label}</button>`).join('')}
+        </div>
+        <div id="roomTabBody"></div>
+      `;
+
+      document.getElementById('backRoomsBtn').addEventListener('click', () => navigate('rooms'));
+      document.getElementById('unlockRoomBtn')?.addEventListener('click', () => {
+        room.locked = false;
+        addAudit(room.code, 'UNLOCK_ROOM', 'Locked', 'Unlocked', 'MANUAL');
+        toast(`${room.code} unlocked for editing.`, 'info');
+        render();
+      });
+      document.getElementById('roomStatusSelect')?.addEventListener('change', (e) => {
+        const next = e.target.value;
+        if (next === 'Checked (Ready)' && st.pctChecked < 100) {
+          toast(`BR-06: Cannot mark Ready until all ${st.itemTotal} items are checked (${st.checkedCount}/${st.itemTotal}).`, 'error');
+          e.target.value = room.status;
+          return;
+        }
+        const prev = room.status;
+        room.status = next;
+        addAudit(room.code, 'STATUS_CHANGE', prev, next, 'BR-06');
+        toast(`Status updated to ${next}.`, 'success');
+        render();
+      });
+      el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { ui.roomTab = b.dataset.tab; render(); }));
+
+      const body = document.getElementById('roomTabBody');
+      if (ui.roomTab === 'workers') renderRoomWorkersTab(body, room, st);
+      else if (ui.roomTab === 'inventory') renderRoomInventoryTab(body, room, st);
+      else if (ui.roomTab === 'handover') renderRoomHandoverTab(body, room, st);
+      else renderRoomHistoryTab(body, room);
+    }
+
+    function renderRoomWorkersTab(body, room, st) {
+      const editable = can('allot', room) && !room.locked;
+      body.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${[0, 1].map(slotIdx => {
+            const allot = st.activeAllots[slotIdx];
+            const worker = allot ? getWorkerById(allot.workerId) : null;
+            if (!allot || !worker) {
+              return `<div class="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-6 flex flex-col items-center justify-center text-center gap-2">
+                <div class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
+                <div class="text-sm font-bold text-slate-700">Staff Slot ${slotIdx + 1} — Vacant</div>
+                <div class="text-xs text-slate-400">BR-01: Max 2 active staff per room</div>
+                ${editable ? `<button data-allot-slot="${slotIdx + 1}" class="mt-2 text-xs font-bold px-4 py-2 rounded-xl text-white touch-target" style="background:var(--brand)">${t('allotWorker')}</button>` : ''}
+              </div>`;
+            }
+            return `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-2">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Slot ${slotIdx + 1}</span>
+                  <h4 class="text-base font-extrabold text-slate-900">${esc(worker.name)}</h4>
+                </div>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700">Bed: ${esc(allot.bedNo)}</span>
+              </div>
+              <div class="text-xs text-slate-600 space-y-1">
+                <div>Emp ID: <strong>${esc(worker.empId || '-')}</strong></div>
+                <div>Mobile: <strong>${esc(worker.mobile || '-')}</strong></div>
+                <div>Allotted Since: <strong>${fmtDate(allot.startDate)}</strong></div>
+              </div>
+              ${editable ? `<div class="pt-2 mt-1 border-t border-slate-100 flex justify-end">
+                <button data-vacate="${allot.id}" class="text-xs font-semibold px-3 py-1.5 rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200">End Allotment</button>
+              </div>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+      body.querySelectorAll('[data-allot-slot]').forEach(btn => btn.addEventListener('click', () => navigate('add_worker')));
+      body.querySelectorAll('[data-vacate]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const al = state.allotments.find(a => a.id === btn.dataset.vacate);
+          if (!al) return;
+          al.active = false;
+          al.endDate = new Date().toISOString().slice(0, 10);
+          const w = getWorkerById(al.workerId);
+          const remaining = getRoomActiveAllotments(room.id).length;
+          if (remaining === 0) room.status = 'Vacant';
+          addAudit(room.code, 'END_ALLOTMENT', w?.name || al.workerId, `Ended (${remaining} left)`, 'AR-01');
+          toast('Staff allotment ended.', 'info');
+          render();
+        });
+      });
+    }
+
+    function renderRoomInventoryTab(body, room, st) {
+      const canEdit = can('edit_qty', room) && !room.locked;
+      const canCheck = can('check', room) && !room.locked;
+
+      body.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 mb-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+          <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+            <div class="text-xs font-semibold text-slate-700 whitespace-nowrap">Checklist Progress: ${st.checkedCount}/${st.itemTotal}</div>
+            <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full transition-all ${st.pctChecked === 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${st.pctChecked}%"></div>
+            </div>
+            <span class="text-xs font-bold ${st.pctChecked === 100 ? 'text-emerald-600' : 'text-slate-700'}">${st.pctChecked}%</span>
+          </div>
+          ${canCheck && st.pctChecked < 100 ? `<button id="markAllCheckedBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Mark All OK &amp; Checked</button>` : ''}
+        </div>
+        <div class="space-y-2">
+          ${room.roomItems.map(ri => {
+            const it = getItemById(ri.itemId);
+            if (!it) return '';
+            const diff = ri.qty - it.defaultQty;
+            return `<div class="bg-white rounded-xl border ${ri.checked ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} p-3 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-[160px] flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-400 w-5">${it.id}.</span>
+                    <span class="text-sm font-semibold text-slate-900">${esc(it.name)}</span>
+                    ${it.local ? `<span class="text-[11px] text-slate-400">(${esc(it.local)})</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-500 ml-7">Std: ${it.defaultQty} ${it.unit} ${diff !== 0 ? `• <span class="${diff < 0 ? 'text-rose-600 font-semibold' : 'text-sky-600 font-semibold'}">${diff > 0 ? '+' : ''}${diff}</span>` : ''} ${ri.checked && ri.checkedBy ? `• Checked by ${esc(ri.checkedBy)}` : ''}</div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button data-qty-dec="${it.id}" ${!canEdit ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold hover:bg-slate-50 disabled:opacity-40">-</button>
+                  <input data-qty-inp="${it.id}" type="number" min="0" max="99" value="${ri.qty}" ${!canEdit ? 'disabled' : ''} class="w-12 h-8 text-center text-sm font-bold border border-slate-300 rounded-lg disabled:bg-slate-100" />
+                  <button data-qty-inc="${it.id}" ${!canEdit ? 'disabled' : ''} class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold hover:bg-slate-50 disabled:opacity-40">+</button>
+                </div>
+                <div class="flex items-center gap-1 flex-wrap">
+                  ${CONDITIONS.map(c => `<button data-cond-item="${it.id}" data-cond-val="${c}" ${!canEdit ? 'disabled' : ''} class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition disabled:opacity-50 ${ri.condition === c ? conditionClass(c) : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${c}</button>`).join('')}
+                </div>
+                <button data-toggle-check="${it.id}" ${!canCheck ? 'disabled' : ''} class="touch-target px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 transition disabled:opacity-40 ${ri.checked ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                  <i data-lucide="${ri.checked ? 'check-square' : 'square'}" class="w-4 h-4"></i>
+                  <span>${ri.checked ? 'Checked' : 'Check'}</span>
+                </button>
+              </div>
+              ${(ri.condition !== 'OK' || ri.remarks) ? `
+                <div class="mt-2 pt-2 border-t border-slate-100 flex items-center gap-2">
+                  <span class="text-[11px] font-semibold ${ri.condition !== 'OK' ? 'text-amber-700' : 'text-slate-500'}">${t('remarks')}:</span>
+                  <input data-remark-inp="${it.id}" value="${esc(ri.remarks)}" ${!canEdit ? 'disabled' : ''} class="flex-1 text-xs px-2.5 py-1.5 rounded border border-slate-200 bg-white" />
+                </div>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+
+      const updateQty = (itemId, nextVal) => {
+        const val = Math.max(0, Math.min(99, parseInt(nextVal, 10) || 0));
+        const ri = room.roomItems.find(x => x.itemId === itemId);
+        if (!ri || ri.qty === val) return;
+        const prev = ri.qty;
+        ri.qty = val;
+        addAudit(`${room.code} / ${getItemById(itemId)?.name}`, 'QTY_EDIT', prev, val, 'AR-04');
+        render();
+      };
+      body.querySelectorAll('[data-qty-dec]').forEach(b => b.addEventListener('click', () => { const id = Number(b.dataset.qtyDec); updateQty(id, room.roomItems.find(x => x.itemId === id).qty - 1); }));
+      body.querySelectorAll('[data-qty-inc]').forEach(b => b.addEventListener('click', () => { const id = Number(b.dataset.qtyInc); updateQty(id, room.roomItems.find(x => x.itemId === id).qty + 1); }));
+      body.querySelectorAll('[data-qty-inp]').forEach(inp => inp.addEventListener('change', () => updateQty(Number(inp.dataset.qtyInp), inp.value)));
+
+      body.querySelectorAll('[data-cond-item]').forEach(b => b.addEventListener('click', () => {
+        const itemId = Number(b.dataset.condItem);
+        const cond = b.dataset.condVal;
+        const ri = room.roomItems.find(x => x.itemId === itemId);
+        if (ri.condition === cond) return;
+        if (cond === 'OK') {
+          const prev = ri.condition;
+          ri.condition = 'OK';
+          const openIss = state.issues.find(i => i.roomId === room.id && i.itemId === itemId && i.status !== 'Closed');
+          if (openIss) {
+            openIss.status = 'Closed';
+            openIss.closedAt = new Date().toISOString();
+            openIss.resolution = 'Item marked OK';
+            addAudit(`${room.code} / ${getItemById(itemId)?.name}`, 'ISSUE_AUTO_CLOSED', prev, 'OK (Closed)', 'AR-06');
+            toast('Linked issue closed (AR-06).', 'success');
+          }
+          render();
+          return;
+        }
+        openModal(`
+          <div class="p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-1">Mark ${esc(getItemById(itemId)?.name)} as ${cond}</h3>
+            <p class="text-xs text-slate-500 mb-3">BR-05 / AR-05: Remarks are mandatory when condition is not OK.</p>
+            <textarea id="condRemarkTxt" rows="3" class="w-full text-xs p-2.5 rounded-lg border border-slate-300" placeholder="Enter remark (EN/HI/Hinglish)...">${esc(ri.remarks)}</textarea>
+            <div id="condErr" class="hidden text-xs text-rose-600 font-medium mt-1"></div>
+            <div class="flex justify-end gap-2 mt-4">
+              <button id="cancelCondBtn" class="px-4 py-2 text-xs rounded-lg border border-slate-300">Cancel</button>
+              <button id="saveCondBtn" class="px-4 py-2 text-xs rounded-lg text-white font-semibold" style="background:var(--brand)">Confirm ${cond}</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('cancelCondBtn').addEventListener('click', closeModal);
+        document.getElementById('saveCondBtn').addEventListener('click', () => {
+          const txt = document.getElementById('condRemarkTxt').value.trim();
+          if (!txt) { const ce = document.getElementById('condErr'); ce.textContent = 'Remarks required.'; ce.classList.remove('hidden'); return; }
+          const prev = ri.condition;
+          ri.condition = cond;
+          ri.remarks = txt;
+          if (cond === 'Damaged' || cond === 'Missing') {
+            const existing = state.issues.find(i => i.roomId === room.id && i.itemId === itemId && i.status !== 'Closed');
+            if (!existing) {
+              state.issues.push({ id: uid('iss'), roomId: room.id, itemId, type: cond, priority: cond === 'Missing' ? 'High' : 'Medium', status: 'Open', note: txt, resolution: '', openedAt: new Date().toISOString(), closedAt: null, owner: 'Colony Manager' });
+            }
+            addAudit(`${room.code} / ${getItemById(itemId)?.name}`, 'ISSUE_AUTO_OPENED', prev, `${cond}: ${txt}`, 'AR-05');
+            toast(`${cond} issue opened (AR-05).`, 'warning');
+          }
+          closeModal();
+          render();
+        });
+      }));
+
+      body.querySelectorAll('[data-remark-inp]').forEach(inp => inp.addEventListener('change', () => {
+        const ri = room.roomItems.find(x => x.itemId === Number(inp.dataset.remarkInp));
+        if (!ri) return;
+        const prev = ri.remarks || '-';
+        ri.remarks = inp.value.trim();
+        addAudit(`${room.code} / ${getItemById(ri.itemId)?.name}`, 'REMARK_EDIT', prev, ri.remarks || '-', 'BR-05');
+        toast('Remark saved.', 'success');
+      }));
+
+      body.querySelectorAll('[data-toggle-check]').forEach(b => b.addEventListener('click', () => {
+        const id = Number(b.dataset.toggleCheck);
+        const ri = room.roomItems.find(x => x.itemId === id);
+        if (ri.condition !== 'OK' && !ri.remarks) return toast('BR-05: Add a remark first.', 'error');
+        ri.checked = !ri.checked;
+        ri.checkedBy = ri.checked ? ROLE_META[ui.role].label : null;
+        ri.checkedAt = ri.checked ? new Date().toISOString() : null;
+        if (getRoomStats(room).pctChecked === 100 && room.status !== 'Checked (Ready)') {
+          room.status = 'Checked (Ready)';
+          addAudit(room.code, 'AUTO_READY', 'In Progress', 'Checked (Ready)', 'AR-07');
+          toast(`AR-07: ${room.code} is now Checked (Ready)!`, 'success');
+        }
+        render();
+      }));
+
+      document.getElementById('markAllCheckedBtn')?.addEventListener('click', () => {
+        const now = new Date().toISOString();
+        room.roomItems.forEach(ri => { if (!ri.checked && ri.condition === 'OK') { ri.checked = true; ri.checkedBy = ROLE_META[ui.role].label; ri.checkedAt = now; } });
+        if (getRoomStats(room).pctChecked === 100) { room.status = 'Checked (Ready)'; addAudit(room.code, 'AUTO_READY', '-', 'Checked (Ready)', 'AR-07'); toast(`AR-07: ${room.code} Ready!`, 'success'); }
+        render();
+      });
+    }
+
+    function renderRoomHandoverTab(body, room, st) {
+      const canHandover = can('handover', room) && !room.locked;
+      body.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Shifting Date (AR-09 / BR-09)</h3>
+            <div class="text-xs text-slate-500">Current: <strong>${fmtDate(room.shiftingDate)}</strong></div>
+            ${canHandover ? `<form id="shiftForm" class="space-y-2.5 text-xs">
+              <input id="shiftDateInp" type="date" value="${room.shiftingDate || ''}" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+              <input id="shiftReasonInp" value="${esc(room.shiftingReason || '')}" placeholder="Reason (mandatory for past dates - BR-09)" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+              <button type="submit" class="px-4 py-2 rounded-lg text-white font-semibold" style="background:var(--brand)">Save Shifting Date</button>
+            </form>` : `<div class="text-xs text-slate-400">Read-only or locked.</div>`}
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Complete Handover (AR-10 / BR-12)</h3>
+            ${canHandover ? `<div class="space-y-2 text-xs">
+              <div class="border border-slate-300 rounded-lg bg-slate-50 overflow-hidden"><canvas id="sigCanvas" width="420" height="120" class="w-full h-28 touch-none cursor-crosshair"></canvas></div>
+              <button id="clearSigBtn" type="button" class="text-[11px] font-semibold text-slate-600">Clear Signature</button>
+              <input id="sigNameInp" class="w-full px-3 py-2 rounded-lg border border-slate-300" value="${ROLE_META[ui.role].label}" />
+              ${(st.openIssues > 0 || st.pctChecked < 100) && can('override_br12', room) ? `<input id="overrideReasonInp" placeholder="BR-12 Override Reason" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-amber-50" />` : ''}
+              <button id="completeHandoverBtn" class="w-full py-2.5 rounded-lg text-white font-bold" style="background:var(--brand)">Complete Handover &amp; Lock</button>
+            </div>` : `<div class="text-xs text-slate-400">Locked or insufficient permissions.</div>`}
+          </div>
+        </div>
+      `;
+      document.getElementById('shiftForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dt = document.getElementById('shiftDateInp').value;
+        const reason = document.getElementById('shiftReasonInp').value.trim();
+        if (dt && dt < new Date().toISOString().slice(0, 10) && !reason) return toast('BR-09: Reason required for past date.', 'error');
+        room.shiftingDate = dt; room.shiftingReason = reason;
+        addAudit(room.code, 'SHIFTING_DATE', '-', dt, 'AR-09');
+        toast('Shifting date saved.', 'success'); render();
+      });
+      const canvas = document.getElementById('sigCanvas');
+      let hasSigned = false;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.strokeStyle = '#1e3a5f'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        let drawing = false;
+        const pos = (ev) => { const r = canvas.getBoundingClientRect(); const cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left; const cy = (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top; return { x: cx * (canvas.width / r.width), y: cy * (canvas.height / r.height) }; };
+        const start = (ev) => { drawing = true; hasSigned = true; const p = pos(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); ev.preventDefault(); };
+        const move = (ev) => { if (!drawing) return; const p = pos(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); ev.preventDefault(); };
+        canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move); canvas.addEventListener('mouseup', () => drawing = false); canvas.addEventListener('mouseleave', () => drawing = false);
+        canvas.addEventListener('touchstart', start, { passive: false }); canvas.addEventListener('touchmove', move, { passive: false }); canvas.addEventListener('touchend', () => drawing = false);
+        document.getElementById('clearSigBtn').addEventListener('click', () => { ctx.clearRect(0, 0, canvas.width, canvas.height); hasSigned = false; });
+        document.getElementById('completeHandoverBtn').addEventListener('click', () => {
+          const signedBy = document.getElementById('sigNameInp').value.trim();
+          const overrideReason = document.getElementById('overrideReasonInp')?.value.trim() || '';
+          if (!hasSigned || !signedBy) return toast('BR-12: Signature and name required.', 'error');
+          if ((st.pctChecked < 100 || st.openIssues > 0) && (!can('override_br12', room) || !overrideReason)) return toast('BR-12: Check all items & resolve issues (or Manager override).', 'error');
+          const exited = st.activeAllots.map(a => getWorkerById(a.workerId)?.name || 'Unknown').join(', ');
+          st.activeAllots.forEach(a => { a.active = false; a.endDate = new Date().toISOString().slice(0, 10); });
+          room.handovers.unshift({ id: uid('hnd'), date: new Date().toISOString(), signedBy, workers: exited, totalQty: st.totalQty, overrideReason });
+          room.locked = true; room.status = 'Vacant';
+          addAudit(room.code, 'HANDOVER_COMPLETE', exited || 'Occupied', 'Locked & Vacant', 'AR-10');
+          toast(`AR-10: ${room.code} handover completed!`, 'success'); render();
+        });
+      }
+    }
+
+    function renderRoomHistoryTab(body, room) {
+      const logs = state.auditLogs.filter(l => l.entity.startsWith(room.code));
+      body.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold"><tr><th class="p-3">Time</th><th class="p-3">User</th><th class="p-3">Action</th><th class="p-3">Change</th><th class="p-3">Rule</th></tr></thead><tbody class="divide-y divide-slate-100">${logs.length ? logs.map(l => `<tr><td class="p-3 text-slate-500">${fmtDateTime(l.timestamp)}</td><td class="p-3 font-medium">${esc(l.user)}</td><td class="p-3">${esc(l.action)}</td><td class="p-3">${esc(l.oldVal)} &rarr; <strong>${esc(l.newVal)}</strong></td><td class="p-3"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100">${esc(l.ruleId)}</span></td></tr>`).join('') : `<tr><td colspan="5" class="p-6 text-center text-slate-400">No history yet.</td></tr>`}</tbody></table></div>`;
+    }
+
+    // ---------- 10. ROLLUP ----------
+    function renderRollup(el) {
+      const q = ui.rollupSearch.trim().toLowerCase();
+      const rows = state.items.map(it => {
+        const expected = it.defaultQty * state.rooms.length;
+        let actual = 0, checked = 0, damaged = 0, missing = 0, replaced = 0;
+        state.rooms.forEach(r => {
+          const ri = r.roomItems.find(x => x.itemId === it.id);
+          if (!ri) return;
+          actual += Number(ri.qty || 0);
+          if (ri.checked) checked++;
+          if (ri.condition === 'Damaged') damaged++;
+          if (ri.condition === 'Missing') missing++;
+          if (ri.condition === 'Replaced') replaced++;
+        });
+        return { it, expected, actual, variance: actual - expected, checked, damaged, missing, replaced };
+      }).filter(r => (!ui.rollupVarianceOnly || r.variance !== 0 || r.damaged || r.missing) && (!q || r.it.name.toLowerCase().includes(q) || (r.it.local || '').toLowerCase().includes(q)));
+
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-xl font-extrabold text-slate-900">${t('navRollup')}</h2>
+          <div class="flex items-center gap-2">
+            <input id="rollupSearchInp" value="${esc(ui.rollupSearch)}" placeholder="Search item..." class="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+            <label class="text-xs flex items-center gap-1.5 bg-white px-2.5 py-2 rounded-lg border border-slate-200"><input id="rollupVarOnly" type="checkbox" ${ui.rollupVarianceOnly ? 'checked' : ''} /> Variance only</label>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold"><tr><th class="p-3">#</th><th class="p-3">Item</th><th class="p-3 text-right">Expected</th><th class="p-3 text-right">Actual</th><th class="p-3 text-right">Var</th><th class="p-3 text-right">Damaged</th><th class="p-3 text-right">Missing</th><th class="p-3 text-right">Replaced</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="hover:bg-slate-50"><td class="p-3 text-slate-400">${r.it.id}</td><td class="p-3 font-semibold">${esc(r.it.name)}</td><td class="p-3 text-right">${r.expected}</td><td class="p-3 text-right font-bold text-blue-700">${r.actual}</td><td class="p-3 text-right font-bold ${r.variance < 0 ? 'text-rose-600' : r.variance > 0 ? 'text-sky-600' : 'text-slate-400'}">${r.variance > 0 ? '+' : ''}${r.variance}</td><td class="p-3 text-right">${r.damaged}</td><td class="p-3 text-right">${r.missing}</td><td class="p-3 text-right">${r.replaced}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('rollupSearchInp').addEventListener('input', (e) => { ui.rollupSearch = e.target.value; const pos = e.target.selectionStart; render(); const inp = document.getElementById('rollupSearchInp'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); } });
+      document.getElementById('rollupVarOnly').addEventListener('change', (e) => { ui.rollupVarianceOnly = e.target.checked; render(); });
+    }
+
+    // ---------- 11. ISSUES ----------
+    function renderIssues(el) {
+      const list = state.issues.filter(i => (ui.issueStatusFilter === 'All' || i.status === ui.issueStatusFilter) && (ui.issuePriorityFilter === 'All' || i.priority === ui.issuePriorityFilter));
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-xl font-extrabold text-slate-900">${t('navIssues')} (${list.length})</h2>
+          <div class="flex items-center gap-2">
+            <select id="issStatFilt" class="text-xs px-2.5 py-2 rounded-lg border border-slate-200 bg-white"><option value="All">All Status</option><option value="Open" ${ui.issueStatusFilter === 'Open' ? 'selected' : ''}>Open</option><option value="Closed" ${ui.issueStatusFilter === 'Closed' ? 'selected' : ''}>Closed</option></select>
+            <select id="issPrioFilt" class="text-xs px-2.5 py-2 rounded-lg border border-slate-200 bg-white"><option value="All">All Priority</option><option value="High" ${ui.issuePriorityFilter === 'High' ? 'selected' : ''}>High</option><option value="Medium" ${ui.issuePriorityFilter === 'Medium' ? 'selected' : ''}>Medium</option></select>
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          ${list.length ? list.map(i => `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div><div class="flex items-center gap-2"><span class="font-bold text-sm">${i.roomId} — ${esc(getItemById(i.itemId)?.name || 'Item')}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${i.priority === 'High' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}">${i.priority}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${i.status}</span></div><p class="text-xs text-slate-600 mt-1">${esc(i.type)}: ${esc(i.note)}</p></div>
+            <div class="flex items-center gap-2"><button data-open-room="${i.roomId}" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200">Open Room</button>${i.status !== 'Closed' && can('resolve_issue') ? `<button data-resolve-iss="${i.id}" class="text-xs font-bold px-3 py-1.5 rounded-lg text-white bg-emerald-600">Resolve</button>` : ''}</div>
+          </div>`).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">${t('noIssues')}</div>`}
+        </div>
+      `;
+      document.getElementById('issStatFilt').addEventListener('change', (e) => { ui.issueStatusFilter = e.target.value; render(); });
+      document.getElementById('issPrioFilt').addEventListener('change', (e) => { ui.issuePriorityFilter = e.target.value; render(); });
+      el.querySelectorAll('[data-open-room]').forEach(b => b.addEventListener('click', () => navigate('room_detail', b.dataset.openRoom)));
+      el.querySelectorAll('[data-resolve-iss]').forEach(b => b.addEventListener('click', () => {
+        const iss = state.issues.find(x => x.id === b.dataset.resolveIss);
+        iss.status = 'Closed'; iss.closedAt = new Date().toISOString(); iss.resolution = 'Resolved';
+        addAudit(iss.roomId, 'ISSUE_CLOSED', 'Open', 'Closed', 'AR-06');
+        toast('Issue closed.', 'success'); render();
+      }));
+    }
+
+    // ---------- 12. REPORTS, AUDIT, SETTINGS ----------
+    function downloadFile(filename, content, mime) {
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderReports(el) {
+      el.innerHTML = `<h2 class="text-xl font-extrabold text-slate-900 mb-4">${t('navReports')}</h2><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5"><h3 class="text-sm font-bold">Excel-Compatible Exports</h3><button id="expSumBtn" class="w-full text-xs font-bold px-4 py-2.5 rounded-xl text-white text-left" style="background:var(--brand)">${t('exportSummary')}</button><button id="expInvBtn" class="w-full text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-300 text-left">${t('exportInventory')}</button><button id="printBtn" class="w-full text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-300 text-left">${t('printReport')}</button></div><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5"><h3 class="text-sm font-bold">Backup &amp; Sync</h3><p class="text-xs text-slate-500">Outbox pending: <strong>${state.pendingOutbox}</strong></p><button id="syncNowBtn" class="w-full text-xs font-bold px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-left">Mark Synced</button><button id="expJsonBtn" class="w-full text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-300 text-left">${t('exportBackup')}</button>${can('import_excel') ? `<button id="impJsonBtn" class="w-full text-xs font-semibold px-4 py-2.5 rounded-xl border border-slate-300 text-left">${t('importBackup')}</button>` : ''}</div></div>`;
+      document.getElementById('expSumBtn').addEventListener('click', () => {
+        const hdr = 'Room Code,Floor,Status,Staff,Total Items,Checked %\n';
+        const lines = state.rooms.map(r => { const st = getRoomStats(r); return `"${r.code}","${r.floor}","${r.status}",${st.activeAllots.length},${st.totalQty},${st.pctChecked}%`; }).join('\n');
+        downloadFile('Colony_Room_Summary.csv', hdr + lines, 'text/csv'); toast('Summary CSV exported.', 'success');
+      });
+      document.getElementById('expInvBtn').addEventListener('click', () => {
+        const hdr = 'Room,Item,Expected,Actual,Condition,Checked\n';
+        const lines = []; state.rooms.forEach(r => r.roomItems.forEach(ri => { const it = getItemById(ri.itemId); lines.push(`"${r.code}","${it.name}",${it.defaultQty},${ri.qty},"${ri.condition}",${ri.checked ? 'Y' : 'N'}`); }));
+        downloadFile('Colony_Full_Inventory.csv', hdr + lines.join('\n'), 'text/csv'); toast('Inventory CSV exported.', 'success');
+      });
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+      document.getElementById('syncNowBtn').addEventListener('click', () => { state.pendingOutbox = 0; state.lastSync = new Date().toISOString(); saveState(); toast('Local outbox marked synced.', 'success'); render(); });
+      document.getElementById('expJsonBtn').addEventListener('click', () => { downloadFile('Colony_Backup.json', JSON.stringify(state, null, 2), 'application/json'); toast('Backup downloaded.', 'success'); });
+      document.getElementById('impJsonBtn')?.addEventListener('click', () => document.getElementById('importFileInput').click());
+    }
+
+    function renderAudit(el) {
+      const q = ui.auditSearch.trim().toLowerCase();
+      const logs = state.auditLogs.filter(l => !q || l.entity.toLowerCase().includes(q) || l.action.toLowerCase().includes(q) || l.ruleId.toLowerCase().includes(q)).slice(0, 200);
+      el.innerHTML = `<div class="flex flex-wrap justify-between gap-2 mb-4"><h2 class="text-xl font-extrabold text-slate-900">${t('navAudit')}</h2><input id="auditSearchInp" value="${esc(ui.auditSearch)}" placeholder="Search..." class="text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white" /></div><div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold"><tr><th class="p-3">Time</th><th class="p-3">User</th><th class="p-3">Entity</th><th class="p-3">Action</th><th class="p-3">Old &rarr; New</th><th class="p-3">Rule</th></tr></thead><tbody class="divide-y divide-slate-100">${logs.map(l => `<tr><td class="p-3 text-slate-500">${fmtDateTime(l.timestamp)}</td><td class="p-3 font-medium">${esc(l.user)}</td><td class="p-3 font-semibold">${esc(l.entity)}</td><td class="p-3">${esc(l.action)}</td><td class="p-3">${esc(l.oldVal)} &rarr; <strong>${esc(l.newVal)}</strong></td><td class="p-3"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100">${esc(l.ruleId)}</span></td></tr>`).join('')}</tbody></table></div>`;
+      document.getElementById('auditSearchInp').addEventListener('input', (e) => { ui.auditSearch = e.target.value; const pos = e.target.selectionStart; render(); const inp = document.getElementById('auditSearchInp'); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); } });
+    }
+
+    function renderSettings(el) {
+      const canEdit = can('manage_master');
+      const activeItems = state.items.filter(it => it.active !== false);
+      const unitsPerRoom = activeItems.reduce((sum, it) => sum + Number(it.defaultQty || 0), 0);
+
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">${t('navSettings')}</h2>
+            <p class="text-xs text-slate-500">Manage Standard Item Catalogue (FR-11, FR-12, FR-13) • ${activeItems.length} active items • ${unitsPerRoom} units/room</p>
+          </div>
+          ${canEdit ? `<button id="openAddItemBtn" class="text-xs font-bold px-4 py-2.5 rounded-xl text-white shadow-sm hover:opacity-95 inline-flex items-center gap-1.5" style="background:linear-gradient(90deg,#1e3a5f,#2563eb)"><i data-lucide="plus-circle" class="w-4 h-4"></i> Add New Item</button>` : ''}
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm lg:col-span-2 overflow-x-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Standard Item Catalogue (${state.items.length} items)</h3>
+              <span class="text-[11px] text-slate-400">Baseline total: ${fmtNum(unitsPerRoom * state.rooms.length)} units</span>
+            </div>
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                <tr>
+                  <th class="p-2.5">#</th>
+                  <th class="p-2.5">Item Name</th>
+                  <th class="p-2.5">Alias / Hindi</th>
+                  <th class="p-2.5 text-right">Default Qty</th>
+                  <th class="p-2.5 text-center">Status</th>
+                  ${canEdit ? `<th class="p-2.5 text-right">Actions</th>` : ''}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.items.map(it => {
+                  const isActive = it.active !== false;
+                  return `<tr class="${isActive ? 'hover:bg-slate-50' : 'bg-slate-50/70 opacity-60'}">
+                    <td class="p-2.5 text-slate-400 font-semibold">${it.id}</td>
+                    <td class="p-2.5 font-semibold text-slate-900">${esc(it.name)}</td>
+                    <td class="p-2.5 text-slate-500">${esc(it.local || '-')}</td>
+                    <td class="p-2.5 text-right font-bold text-blue-700">${it.defaultQty} ${esc(it.unit)}</td>
+                    <td class="p-2.5 text-center">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-600'}">${isActive ? 'Active' : 'Inactive'}</span>
+                    </td>
+                    ${canEdit ? `<td class="p-2.5 text-right whitespace-nowrap space-x-1">
+                      <button data-edit-item="${it.id}" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700">Edit</button>
+                      <button data-toggle-item="${it.id}" class="text-[11px] font-semibold px-2 py-1 rounded-lg border ${isActive ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'}">${isActive ? 'Deactivate' : 'Activate'}</button>
+                    </td>` : ''}
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="space-y-4">
+            ${canEdit ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Quick Add Item (FR-13)</h3>
+              <form id="quickAddItemForm" class="space-y-2.5 text-xs">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Item Name *</label>
+                  <input id="qaItemName" required class="w-full px-3 py-2 rounded-lg border border-slate-300" placeholder="e.g. Ceiling Fan / Cooler" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Hindi / Local Alias</label>
+                  <input id="qaItemLocal" class="w-full px-3 py-2 rounded-lg border border-slate-300" placeholder="e.g. पंखा / कूलर" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Default Qty (0-99) *</label>
+                    <input id="qaItemQty" type="number" min="0" max="99" value="1" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Unit *</label>
+                    <select id="qaItemUnit" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white">
+                      <option value="pcs">pcs</option>
+                      <option value="btl">btl</option>
+                      <option value="set">set</option>
+                      <option value="pair">pair</option>
+                      <option value="nos">nos</option>
+                    </select>
+                  </div>
+                </div>
+                <label class="flex items-center gap-2 pt-1 cursor-pointer text-[11px] text-slate-600">
+                  <input id="qaApplyRooms" type="checkbox" checked class="accent-blue-600" />
+                  <span>Add to all ${state.rooms.length} rooms immediately</span>
+                </label>
+                <div id="qaItemErr" class="hidden p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-medium"></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl text-white font-bold shadow-sm hover:opacity-95" style="background:linear-gradient(90deg,#1e3a5f,#2563eb)">+ Add Item to Catalogue</button>
+              </form>
+            </div>` : ''}
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm h-fit space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">System Controls</h3>
+              <p class="text-xs text-slate-600">Mohmela - Sirpur Dam Colony • 20 Rooms • Asia/Kolkata</p>
+              ${canEdit ? `<button id="resetBaselineBtn" class="w-full text-xs font-bold px-3 py-2.5 rounded-xl border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100">${t('resetBaseline')}</button>` : `<p class="text-[11px] text-slate-400">Switch to Super Admin or Colony Manager to edit catalogue.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const addNewItem = (name, local, defaultQty, unit, applyRooms) => {
+        const cleanName = name.trim();
+        if (!cleanName) return 'Item name is required.';
+        if (state.items.some(x => x.name.toLowerCase() === cleanName.toLowerCase())) {
+          return `Item "${cleanName}" already exists in the catalogue.`;
+        }
+        const qty = Math.max(0, Math.min(99, parseInt(defaultQty, 10) || 0));
+        const nextId = state.items.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+        const newItem = { id: nextId, name: cleanName, local: (local || '').trim(), unit: unit || 'pcs', defaultQty: qty, active: true };
+        state.items.push(newItem);
+        if (applyRooms) {
+          state.rooms.forEach(r => {
+            if (!r.roomItems.some(ri => ri.itemId === nextId)) {
+              r.roomItems.push({ itemId: nextId, qty, condition: 'OK', remarks: '', checked: false, checkedBy: null, checkedAt: null });
+            }
+          });
+        }
+        addAudit('Item Catalogue', 'ADD_ITEM', '-', `${cleanName} (Qty ${qty} ${newItem.unit}${applyRooms ? ', added to all rooms' : ''})`, 'FR-13');
+        toast(`"${cleanName}" added to Standard Item Catalogue!`, 'success');
+        render();
+        return null;
+      };
+
+      document.getElementById('quickAddItemForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('qaItemErr');
+        const msg = addNewItem(
+          document.getElementById('qaItemName').value,
+          document.getElementById('qaItemLocal').value,
+          document.getElementById('qaItemQty').value,
+          document.getElementById('qaItemUnit').value,
+          document.getElementById('qaApplyRooms').checked
+        );
+        if (msg) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+      });
+
+      document.getElementById('openAddItemBtn')?.addEventListener('click', () => {
+        document.getElementById('qaItemName')?.focus();
+        document.getElementById('qaItemName')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      el.querySelectorAll('[data-edit-item]').forEach(btn => btn.addEventListener('click', () => {
+        const it = getItemById(Number(btn.dataset.editItem));
+        if (!it) return;
+        openModal(`
+          <div class="p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-3">Edit Item #${it.id} (FR-12)</h3>
+            <form id="editItemForm" class="space-y-3 text-xs">
+              <div>
+                <label class="block font-semibold mb-1">Item Name *</label>
+                <input id="eiName" required value="${esc(it.name)}" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Alias / Hindi</label>
+                <input id="eiLocal" value="${esc(it.local || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-semibold mb-1">Default Qty (0-99)</label>
+                  <input id="eiQty" type="number" min="0" max="99" value="${it.defaultQty}" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block font-semibold mb-1">Unit</label>
+                  <input id="eiUnit" value="${esc(it.unit)}" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 cursor-pointer text-slate-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+                <input id="eiApplyAll" type="checkbox" class="accent-blue-600" />
+                <span>FR-12: Update quantity in all ${state.rooms.length} existing rooms to this new default</span>
+              </label>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="eiCancel" class="px-4 py-2 rounded-lg border border-slate-300">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-lg text-white font-semibold bg-blue-600">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        `);
+        document.getElementById('eiCancel').addEventListener('click', closeModal);
+        document.getElementById('editItemForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const prev = `${it.name} (${it.defaultQty} ${it.unit})`;
+          it.name = document.getElementById('eiName').value.trim() || it.name;
+          it.local = document.getElementById('eiLocal').value.trim();
+          it.defaultQty = Math.max(0, Math.min(99, parseInt(document.getElementById('eiQty').value, 10) || 0));
+          it.unit = document.getElementById('eiUnit').value.trim() || 'pcs';
+          const applyAll = document.getElementById('eiApplyAll').checked;
+          if (applyAll) {
+            state.rooms.forEach(r => {
+              const ri = r.roomItems.find(x => x.itemId === it.id);
+              if (ri) ri.qty = it.defaultQty;
+            });
+          }
+          addAudit('Item Catalogue', 'EDIT_ITEM', prev, `${it.name} (${it.defaultQty} ${it.unit}${applyAll ? ', applied to all rooms' : ''})`, 'FR-12');
+          closeModal();
+          toast('Catalogue item updated.', 'success');
+          render();
+        });
+      }));
+
+      el.querySelectorAll('[data-toggle-item]').forEach(btn => btn.addEventListener('click', () => {
+        const it = getItemById(Number(btn.dataset.toggleItem));
+        if (!it) return;
+        const wasActive = it.active !== false;
+        it.active = !wasActive;
+        addAudit('Item Catalogue', it.active ? 'ACTIVATE_ITEM' : 'DEACTIVATE_ITEM', wasActive ? 'Active' : 'Inactive', it.active ? 'Active' : 'Inactive', 'FR-13');
+        toast(`${it.name} ${it.active ? 'activated' : 'deactivated'} (soft delete — BR-07).`, 'info');
+        render();
+      }));
+
+      document.getElementById('resetBaselineBtn')?.addEventListener('click', () => {
+        openModal(`
+          <div class="p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-2">Reset to PRD Baseline?</h3>
+            <p class="text-xs text-slate-600 mb-4">This resets all 20 rooms to Vacant with standard 23 items (40/room, 800 total) and clears staff allotments &amp; issues.</p>
+            <div class="flex justify-end gap-2">
+              <button id="cancelRstBtn" class="px-4 py-2 text-xs rounded-lg border border-slate-300">Cancel</button>
+              <button id="confirmRstBtn" class="px-4 py-2 text-xs rounded-lg bg-rose-600 text-white font-semibold">Yes, Reset</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('cancelRstBtn').addEventListener('click', closeModal);
+        document.getElementById('confirmRstBtn').addEventListener('click', () => {
+          state = createBaselineState(); saveState(); closeModal(); toast('Reset to PRD baseline.', 'info'); render();
+        });
+      });
+    }
+
+    // ---------- GLOBAL EVENTS ----------
+    document.getElementById('langToggle').addEventListener('click', () => { ui.lang = ui.lang === 'en' ? 'hi' : 'en'; render(); });
+    document.getElementById('quickAddWorkerBtn').addEventListener('click', () => navigate('add_worker'));
+    document.getElementById('notifBellBtn').addEventListener('click', () => navigate('notifications'));
+    document.getElementById('roleSelect').addEventListener('change', (e) => { ui.role = e.target.value; toast(`Role: ${ROLE_META[ui.role].label}`, 'info'); render(); });
+    document.getElementById('syncBadge').addEventListener('click', () => navigate('reports'));
+    document.getElementById('demoSeedBtn').addEventListener('click', loadSampleDemoData);
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => { document.getElementById('mobileDrawer').classList.remove('hidden'); document.getElementById('mobileDrawerBackdrop').classList.remove('hidden'); });
+    document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+    document.getElementById('mobileDrawerBackdrop').addEventListener('click', closeDrawer);
+    document.querySelectorAll('.mob-tab').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.view)));
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed.rooms) || !Array.isArray(parsed.items)) throw new Error();
+          state = parsed; addAudit('Backup', 'JSON_IMPORT', '-', 'Restored', 'AR-16'); toast('Backup restored!', 'success'); render();
+        } catch { toast('Invalid JSON backup file.', 'error'); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>

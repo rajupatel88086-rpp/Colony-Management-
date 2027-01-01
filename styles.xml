@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.ColonyRoomManager" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">#0f1f36</item>
+    </style>
+</resources>
