@@ -164,9 +164,6 @@
             </div>
           </div>
         </div>
-        <button id="demoSeedBtn" class="w-full text-xs font-semibold px-2.5 py-2 rounded-lg border border-dashed border-slate-500 text-slate-200 hover:bg-slate-800 hover:border-blue-400 transition">
-          + Load Sample Demo Data
-        </button>
       </div>
     </aside>
 
@@ -390,7 +387,7 @@
         }
       });
       return {
-        version: '2.0.0',
+        version: '2.1.0',
         lastSync: new Date().toISOString(),
         pendingOutbox: 0,
         items,
@@ -403,13 +400,13 @@
           {
             id: uid('aud'),
             timestamp: new Date().toISOString(),
-            user: 'System Seed',
+            user: 'System',
             role: 'Super Admin',
             entity: 'Colony Baseline',
             action: 'INITIALIZE',
             oldVal: '-',
             newVal: '20 rooms, 23 items/room, 800 units',
-            ruleId: 'SEED'
+            ruleId: 'INITIALIZE'
           }
         ]
       };
@@ -422,6 +419,42 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.rooms) && parsed.rooms.length > 0 && Array.isArray(parsed.items)) {
             if (!Array.isArray(parsed.readNotifications)) parsed.readNotifications = [];
+            if (!Array.isArray(parsed.workers)) parsed.workers = [];
+            if (!Array.isArray(parsed.allotments)) parsed.allotments = [];
+            if (!Array.isArray(parsed.issues)) parsed.issues = [];
+            if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
+
+            const demoWorkerNames = new Set([
+              'Rajesh Kumar', 'Sunil Verma', 'Mahesh Sahu', 'Dinesh Yadav',
+              'Prakash Patel', 'Vikram Singh', 'Anil Thakur'
+            ]);
+            parsed.workers = parsed.workers.filter(w =>
+              !demoWorkerNames.has(w.name) &&
+              !String(w.empId || '').startsWith('EMP-10')
+            );
+            parsed.allotments = parsed.allotments.filter(a =>
+              !String(a.remarks || '').toLowerCase().includes('demo')
+            );
+            parsed.issues = parsed.issues.filter(i =>
+              !String(i.note || '').toLowerCase().includes('demo')
+            );
+            parsed.auditLogs = parsed.auditLogs.filter(l =>
+              !String(l.entity || '').toLowerCase().includes('demo') &&
+              !String(l.ruleId || '').toLowerCase().includes('demo')
+            );
+            parsed.rooms.forEach(room => {
+              room.roomItems?.forEach(item => {
+                if (String(item.remarks || '').toLowerCase().includes('demo')) {
+                  item.remarks = '';
+                  if (item.condition === 'Missing') item.qty = 1;
+                  item.condition = 'OK';
+                }
+              });
+              if (room.status === 'Occupied' && parsed.allotments.every(a => a.roomId !== room.id)) {
+                room.status = 'Vacant';
+              }
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
             return parsed;
           }
         }
@@ -648,72 +681,6 @@
       }
     }
 
-    function loadSampleDemoData() {
-      if (state.allotments.length > 0) {
-        toast('Sample demo staff already loaded.', 'info');
-        return;
-      }
-      const demoWorkers = [
-        { id: 'w1', name: 'Rajesh Kumar', empId: 'EMP-101', mobile: '9826100101', department: 'Electrical', emergency: '', active: true },
-        { id: 'w2', name: 'Sunil Verma', empId: 'EMP-102', mobile: '9826100102', department: 'Mechanical', emergency: '', active: true },
-        { id: 'w3', name: 'Mahesh Sahu', empId: 'EMP-103', mobile: '9826100103', department: 'Civil', emergency: '', active: true },
-        { id: 'w4', name: 'Dinesh Yadav', empId: 'EMP-104', mobile: '9826100104', department: 'Maintenance', emergency: '', active: true },
-        { id: 'w5', name: 'Prakash Patel', empId: 'EMP-105', mobile: '9826100105', department: 'Operations', emergency: '', active: true },
-        { id: 'w6', name: 'Vikram Singh', empId: 'EMP-106', mobile: '9826100106', department: 'Security', emergency: '', active: true },
-        { id: 'w7', name: 'Anil Thakur', empId: 'EMP-107', mobile: '9826100107', department: 'Operations', emergency: '', active: true }
-      ];
-      state.workers = demoWorkers;
-      const today = new Date().toISOString().slice(0, 10);
-      const twoDaysLater = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-
-      state.allotments.push(
-        { id: uid('al'), roomId: 'Lower-1', workerId: 'w1', bedNo: 'B-1', startDate: today, endDate: '', remarks: 'Demo', active: true },
-        { id: uid('al'), roomId: 'Lower-1', workerId: 'w2', bedNo: 'B-2', startDate: today, endDate: '', remarks: 'Demo', active: true }
-      );
-      const l1 = state.rooms.find(r => r.id === 'Lower-1');
-      l1.status = 'Checked (Ready)';
-      l1.roomItems.forEach(ri => { ri.checked = true; ri.checkedBy = 'Room Inspector'; ri.checkedAt = new Date().toISOString(); });
-
-      state.allotments.push(
-        { id: uid('al'), roomId: 'Lower-2', workerId: 'w3', bedNo: 'B-1', startDate: today, endDate: '', remarks: 'Demo', active: true },
-        { id: uid('al'), roomId: 'Lower-2', workerId: 'w4', bedNo: 'B-2', startDate: today, endDate: '', remarks: 'Demo', active: true }
-      );
-      const l2 = state.rooms.find(r => r.id === 'Lower-2');
-      l2.status = 'Allotted';
-      l2.shiftingDate = twoDaysLater;
-      l2.roomItems.slice(0, 12).forEach(ri => { ri.checked = true; ri.checkedBy = 'Floor Supervisor'; ri.checkedAt = new Date().toISOString(); });
-      const mat = l2.roomItems.find(ri => ri.itemId === 21);
-      mat.condition = 'Damaged';
-      mat.remarks = 'Spring loose (demo remark)';
-      state.issues.push({
-        id: uid('iss'), roomId: 'Lower-2', itemId: 21, type: 'Damaged', priority: 'Medium', status: 'Open',
-        note: 'Spring loose (demo remark)', resolution: '', openedAt: new Date().toISOString(), closedAt: null, owner: 'Colony Manager'
-      });
-
-      state.allotments.push(
-        { id: uid('al'), roomId: 'Upper-1', workerId: 'w5', bedNo: 'B-1', startDate: today, endDate: '', remarks: 'Demo', active: true }
-      );
-      const u1 = state.rooms.find(r => r.id === 'Upper-1');
-      u1.status = 'Occupied';
-      const pil = u1.roomItems.find(ri => ri.itemId === 22);
-      pil.condition = 'Missing';
-      pil.qty = 0;
-      pil.remarks = 'Missing during check (demo)';
-      state.issues.push({
-        id: uid('iss'), roomId: 'Upper-1', itemId: 22, type: 'Missing', priority: 'High', status: 'Open',
-        note: 'Missing during check (demo)', resolution: '', openedAt: new Date().toISOString(), closedAt: null, owner: 'Colony Manager'
-      });
-
-      state.allotments.push(
-        { id: uid('al'), roomId: 'Upper-3', workerId: 'w6', bedNo: 'B-1', startDate: today, endDate: '', remarks: 'Demo', active: true }
-      );
-      state.rooms.find(r => r.id === 'Upper-3').status = 'Allotted';
-
-      addAudit('Demo Data', 'LOAD_SAMPLE', '-', '7 demo staff (6 allotted, 1 directory), 4 rooms, 2 sample issues', 'DEMO');
-      toast('Sample demo data loaded!', 'success');
-      render();
-    }
-
     // ---------- GROUPED NAVIGATION ----------
     function buildNavItems() {
       const openIssues = state.issues.filter(i => i.status !== 'Closed').length;
@@ -856,7 +823,6 @@
             <div class="flex flex-wrap items-center gap-2">
               ${can('allot') ? `<button data-jump="add_worker" class="px-4 py-2.5 rounded-xl bg-white text-[#0f1f36] text-xs font-bold shadow hover:bg-blue-50 transition inline-flex items-center gap-1.5"><i data-lucide="user-plus" class="w-4 h-4"></i>${t('navAddWorker')}</button>` : ''}
               <button data-jump="floor_map" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition inline-flex items-center gap-1.5"><i data-lucide="map" class="w-4 h-4"></i>${t('navFloorMap')}</button>
-              ${state.allotments.length === 0 ? `<button id="dashDemoBtn" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">Load Demo Data</button>` : ''}
             </div>
           </div>
         </div>
@@ -944,7 +910,6 @@
       `;
 
       document.getElementById('dashFloorFilter')?.addEventListener('change', (e) => { ui.floorFilter = e.target.value; render(); });
-      document.getElementById('dashDemoBtn')?.addEventListener('click', loadSampleDemoData);
       el.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.jump)));
       el.querySelectorAll('[data-open-room]').forEach(b => b.addEventListener('click', () => navigate('room_detail', b.dataset.openRoom)));
 
@@ -1311,7 +1276,7 @@
                     ${activeAl ? `<button data-open-room="${activeAl.roomId}" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100">Open Room</button>` : ''}
                     ${!activeAl && can('allot') ? `<button data-quick-allot="${w.id}" class="text-xs font-bold px-2.5 py-1 rounded-lg text-white bg-blue-600 hover:bg-blue-700">Allot Room</button>` : ''}
                   </td>
-                </tr>`).join('') : `<tr><td colspan="6" class="p-8 text-center text-slate-400">No staff found. Add staff from the Add Staff page or click "Load Sample Demo Data".</td></tr>`}
+                </tr>`).join('') : `<tr><td colspan="6" class="p-8 text-center text-slate-400">No staff records yet. Use Add Staff to create your first record.</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -2286,7 +2251,6 @@
     document.getElementById('notifBellBtn').addEventListener('click', () => navigate('notifications'));
     document.getElementById('roleSelect').addEventListener('change', (e) => { ui.role = e.target.value; toast(`Role: ${ROLE_META[ui.role].label}`, 'info'); render(); });
     document.getElementById('syncBadge').addEventListener('click', () => navigate('reports'));
-    document.getElementById('demoSeedBtn').addEventListener('click', loadSampleDemoData);
     document.getElementById('mobileMenuBtn').addEventListener('click', () => { document.getElementById('mobileDrawer').classList.remove('hidden'); document.getElementById('mobileDrawerBackdrop').classList.remove('hidden'); });
     document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
     document.getElementById('mobileDrawerBackdrop').addEventListener('click', closeDrawer);
