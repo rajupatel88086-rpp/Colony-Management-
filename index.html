@@ -10,15 +10,15 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
     :root {
-      --brand: #1e3a5f;
+      --brand: #173b63;
       --brand-accent: #2563eb;
-      --sidebar-bg: #0f1f36;
-      --sidebar-hover: #1a3152;
-      --bg: #f1f5f9;
+      --sidebar-bg: #101d32;
+      --sidebar-hover: #1b2e4a;
+      --bg: #f4f7fb;
       --surface: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
+      --border: #e5eaf2;
+      --text: #142033;
+      --muted: #68778d;
     }
     * { box-sizing: border-box; }
     body {
@@ -26,11 +26,14 @@
       background: var(--bg);
       color: var(--text);
       margin: 0;
+      -webkit-font-smoothing: antialiased;
     }
     .hero-banner {
-      background: linear-gradient(135deg, #0f1f36 0%, #1e3a5f 55%, #1d4ed8 100%);
+      background: linear-gradient(125deg, #101d32 0%, #173b63 52%, #2563eb 100%);
       position: relative;
       overflow: hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 18px 45px -24px rgba(17, 44, 80, .72);
     }
     .hero-banner::after {
       content: '';
@@ -59,12 +62,17 @@
       font-weight: 700;
     }
     .kpi-card {
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
     .kpi-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 25px -10px rgba(15, 31, 54, 0.12);
+      transform: translateY(-3px);
+      border-color: #cbd8eb;
+      box-shadow: 0 16px 30px -18px rgba(15, 31, 54, 0.3);
     }
+    main > section, main > .bg-white { box-shadow: 0 4px 16px -12px rgba(15, 31, 54, .24); }
+    button, select, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid rgba(37, 99, 235, .45); outline-offset: 2px; }
     .touch-target { min-height: 44px; min-width: 44px; }
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn {
@@ -125,15 +133,9 @@
         हिन्दी
       </button>
 
-      <!-- Role Switcher -->
-      <select id="roleSelect" class="text-xs font-medium px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400">
-        <option value="super_admin">Super Admin</option>
-        <option value="colony_manager">Colony Manager</option>
-        <option value="floor_sup_lower">Floor Sup (Lower)</option>
-        <option value="floor_sup_upper">Floor Sup (Upper)</option>
-        <option value="inspector">Room Inspector</option>
-        <option value="auditor">Auditor (Read-Only)</option>
-      </select>
+      <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-800">
+        <i data-lucide="shield-check" class="h-3.5 w-3.5"></i> Owner
+      </span>
     </div>
   </header>
 
@@ -159,8 +161,8 @@
               <i data-lucide="shield" class="w-3.5 h-3.5"></i>
             </div>
             <div class="min-w-0">
-              <div class="font-semibold text-white text-xs truncate" id="activeRoleBadge">Super Admin</div>
-              <div class="text-[10px] text-slate-400 truncate" id="rolePermHint">Full access &amp; import</div>
+              <div class="font-semibold text-white text-xs truncate" id="activeRoleBadge">Owner Admin</div>
+              <div class="text-[10px] text-slate-400 truncate" id="rolePermHint">Full control on this device</div>
             </div>
           </div>
         </div>
@@ -235,12 +237,7 @@
     const CONDITIONS = ['OK', 'Damaged', 'Missing', 'Replaced'];
 
     const ROLE_META = {
-      super_admin: { label: 'Super Admin', floorScope: null, hint: 'Full access & import' },
-      colony_manager: { label: 'Colony Manager', floorScope: null, hint: 'Allot, check, approve, issues' },
-      floor_sup_lower: { label: 'Floor Supervisor', floorScope: 'Lower', hint: 'Lower floor only' },
-      floor_sup_upper: { label: 'Floor Supervisor', floorScope: 'Upper', hint: 'Upper floor only' },
-      inspector: { label: 'Room Inspector', floorScope: null, hint: 'Checklist & condition only' },
-      auditor: { label: 'Auditor', floorScope: null, hint: 'Read-only, export & audit log' }
+      super_admin: { label: 'Owner Admin', floorScope: null, hint: 'Full control on this device' }
     };
 
     const I18N = {
@@ -387,7 +384,7 @@
         }
       });
       return {
-        version: '2.1.0',
+        version: '2.3.0',
         lastSync: new Date().toISOString(),
         pendingOutbox: 0,
         items,
@@ -401,7 +398,7 @@
             id: uid('aud'),
             timestamp: new Date().toISOString(),
             user: 'System',
-            role: 'Super Admin',
+            role: 'Owner Admin',
             entity: 'Colony Baseline',
             action: 'INITIALIZE',
             oldVal: '-',
@@ -424,14 +421,19 @@
             if (!Array.isArray(parsed.issues)) parsed.issues = [];
             if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
 
-            const demoWorkerNames = new Set([
-              'Rajesh Kumar', 'Sunil Verma', 'Mahesh Sahu', 'Dinesh Yadav',
-              'Prakash Patel', 'Vikram Singh', 'Anil Thakur'
+            const demoWorkers = new Map([
+              ['w1', ['Rajesh Kumar', 'EMP-101']],
+              ['w2', ['Sunil Verma', 'EMP-102']],
+              ['w3', ['Mahesh Sahu', 'EMP-103']],
+              ['w4', ['Dinesh Yadav', 'EMP-104']],
+              ['w5', ['Prakash Patel', 'EMP-105']],
+              ['w6', ['Vikram Singh', 'EMP-106']],
+              ['w7', ['Anil Thakur', 'EMP-107']]
             ]);
-            parsed.workers = parsed.workers.filter(w =>
-              !demoWorkerNames.has(w.name) &&
-              !String(w.empId || '').startsWith('EMP-10')
-            );
+            parsed.workers = parsed.workers.filter(w => {
+              const sample = demoWorkers.get(w.id);
+              return !sample || w.name !== sample[0] || w.empId !== sample[1];
+            });
             parsed.allotments = parsed.allotments.filter(a =>
               !String(a.remarks || '').toLowerCase().includes('demo')
             );
@@ -508,23 +510,11 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    function can(action, room) {
-      const r = ui.role;
-      const scope = ROLE_META[r].floorScope;
-      const inScope = !room || !scope || room.floor === scope;
-      switch (action) {
-        case 'manage_master': return r === 'super_admin' || r === 'colony_manager';
-        case 'import_excel': return r === 'super_admin';
-        case 'allot': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper') && inScope;
-        case 'edit_qty': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper' || r === 'inspector') && inScope;
-        case 'check': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper' || r === 'inspector') && inScope;
-        case 'handover': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper') && inScope;
-        case 'override_br12': return r === 'super_admin' || r === 'colony_manager';
-        case 'resolve_issue': return (r === 'super_admin' || r === 'colony_manager' || r === 'floor_sup_lower' || r === 'floor_sup_upper') && inScope;
-        case 'export': return r !== 'inspector';
-        case 'audit': return r === 'super_admin' || r === 'colony_manager' || r === 'auditor';
-        default: return false;
-      }
+    function can(action) {
+      return [
+        'manage_master', 'import_excel', 'allot', 'edit_qty', 'check',
+        'handover', 'override_br12', 'resolve_issue', 'export', 'audit'
+      ].includes(action);
     }
 
     function addAudit(entity, action, oldVal, newVal, ruleId = 'MANUAL') {
@@ -813,11 +803,11 @@
             <div>
               <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/15 backdrop-blur mb-2">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>Mohmela - Sirpur Dam Colony • Live Overview</span>
+                <span>MOHMELA · SIRPUR DAM COLONY <span class="opacity-60">/</span> OWNER OVERVIEW</span>
               </div>
               <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${esc(t('navDashboard'))}</h2>
               <p class="text-xs sm:text-sm text-blue-100 mt-1 max-w-xl">
-                ${ui.lang === 'hi' ? 'सभी 20 कमरों, स्टाफ और 800 मानक सामान का लाइव नियंत्रण केंद्र।' : 'Live command center for 20 colony rooms, staff allotments, inspections, handovers & zero-formula inventory roll-ups.'}
+                ${ui.lang === 'hi' ? 'कमरे, स्टाफ, निरीक्षण, इन्वेंट्री और हैंडओवर का एकल-स्वामी नियंत्रण केंद्र।' : 'A single-owner command center for rooms, staff, inspections, inventory and handovers.'}
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -830,7 +820,7 @@
         <!-- KPI Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
           ${[
-            { label: t('totalRooms'), val: fmtNum(s.totalRooms), sub: '10 Lower • 10 Upper', icon: 'building', color: 'bg-slate-100 text-slate-700', jump: 'rooms' },
+            { label: t('totalRooms'), val: fmtNum(s.totalRooms), sub: `${state.rooms.filter(r => r.floor === 'Lower').length} Lower • ${state.rooms.filter(r => r.floor === 'Upper').length} Upper`, icon: 'building', color: 'bg-slate-100 text-slate-700', jump: 'rooms' },
             { label: t('occupancy'), val: s.occupancyPct + '%', sub: `${s.workersAllotted} / ${s.totalRooms * 2} beds`, icon: 'pie-chart', color: 'bg-blue-50 text-blue-700', jump: 'floor_map' },
             { label: t('workersAllotted'), val: fmtNum(s.workersAllotted), sub: `${state.workers.length} in directory`, icon: 'users', color: 'bg-sky-50 text-sky-700', jump: 'workers' },
             { label: t('totalItems'), val: fmtNum(s.totalItems), sub: 'Baseline: ' + fmtNum(state.items.reduce((a, b) => a + b.defaultQty, 0) * s.totalRooms), icon: 'package', color: 'bg-emerald-50 text-emerald-700', jump: 'rollup' },
@@ -2249,7 +2239,6 @@
     document.getElementById('langToggle').addEventListener('click', () => { ui.lang = ui.lang === 'en' ? 'hi' : 'en'; render(); });
     document.getElementById('quickAddWorkerBtn').addEventListener('click', () => navigate('add_worker'));
     document.getElementById('notifBellBtn').addEventListener('click', () => navigate('notifications'));
-    document.getElementById('roleSelect').addEventListener('change', (e) => { ui.role = e.target.value; toast(`Role: ${ROLE_META[ui.role].label}`, 'info'); render(); });
     document.getElementById('syncBadge').addEventListener('click', () => navigate('reports'));
     document.getElementById('mobileMenuBtn').addEventListener('click', () => { document.getElementById('mobileDrawer').classList.remove('hidden'); document.getElementById('mobileDrawerBackdrop').classList.remove('hidden'); });
     document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
